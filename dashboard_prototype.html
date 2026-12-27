@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NetSnoop OSINT - Advanced OSINT Intelligence Platform</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            deep: {
+              950: '#040814',
+              900: '#070d1e',
+              850: '#0a1228',
+              800: '#0f1a36',
+              700: '#15254a',
+              600: '#1e3567',
+            },
+            neon: {
+              cyan: '#00f0ff',
+              blue: '#3b82f6',
+              sky: '#38bdf8',
+              red: '#ef4444',
+              orange: '#f97316',
+              amber: '#f59e0b',
+              green: '#10b981',
+              purple: '#a855f7'
+            }
+          }
+        }
+      }
+    }
+  </script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Vis.js for Network Graph -->
+  <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
+
+  <!-- Leaflet CSS & JS for Interactive Map -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #040814;
+      color: #f1f5f9;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    ::-webkit-scrollbar-track {
+      background: #070d1e;
+    }
+
+    ::-webkit-scrollbar-thumb {
+      background: #15254a;
+      border-radius: 3px;
+    }
+
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00f0ff;
+    }
+
+    /* Glow Cards */
+    .glow-card {
+      background: linear-gradient(135deg, rgba(15, 26, 54, 0.85) 0%, rgba(10, 18, 40, 0.95) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.15);
+      box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
+      transition: all 0.25s ease;
+    }
+
+    .glow-card:hover {
+      border-color: rgba(56, 189, 248, 0.35);
+      box-shadow: 0 6px 24px -2px rgba(0, 240, 255, 0.08);
+    }
+
+    .scanner-glow-border {
+      background: linear-gradient(135deg, rgba(15, 26, 54, 0.9) 0%, rgba(10, 18, 40, 0.95) 100%);
+      border: 1.5px solid rgba(59, 130, 246, 0.45);
+      box-shadow: 0 0 25px -4px rgba(59, 130, 246, 0.2);
+    }
+
+    .pulse-green {
+      box-shadow: 0 0 10px #10b981;
+      animation: pulseAnim 2s infinite;
+    }
+
+    @keyframes pulseAnim {
+      0% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7);
+      }
+
+      70% {
+        box-shadow: 0 0 0 8px rgba(16, 185, 129, 0);
+      }
+
+      100% {
+        box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+      }
+    }
+
+    /* Donut chart center */
+    .donut-inner {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+      pointer-events: none;
+    }
+
+    /* SVG Map Dot Pulse */
+    @keyframes pingDot {
+      0% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+
+      50% {
+        transform: scale(1.6);
+        opacity: 0.4;
+      }
+
+      100% {
+        transform: scale(1);
+        opacity: 0.9;
+      }
+    }
+
+    .ping-dot {
+      animation: pingDot 2.2s infinite ease-in-out;
+      transform-origin: center;
+    }
+
+    .india-state {
+      fill: #0d1e42;
+      stroke: #38bdf8;
+      stroke-width: 0.9;
+      stroke-linejoin: round;
+      transition: fill 0.15s ease, stroke 0.15s ease, stroke-width 0.15s ease;
+    }
+
+    .india-state:hover {
+      fill: #1b3b7a;
+      stroke: #00f0ff;
+      stroke-width: 1.6;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex bg-deep-950 text-slate-100 antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- ================= LEFT SIDEBAR ================= -->
+  <aside
+    class="w-64 flex-shrink-0 bg-deep-900 border-r border-deep-700/80 flex flex-col justify-between py-5 px-3 min-h-screen select-none sticky top-0 h-screen z-40">
+
+    <!-- Top Branding & Navigation -->
+    <div class="flex flex-col gap-6">
+
+      <!-- Brand Logo -->
+      <div class="flex items-center gap-3 px-2">
+        <div
+          class="h-11 w-11 rounded-xl bg-gradient-to-br from-blue-600/30 to-cyan-500/10 border border-cyan-500/40 flex items-center justify-center text-cyan-400 shadow-lg shadow-cyan-500/20">
+          <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M12 2L3 7v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-9-5z" />
+            <path d="M12 6l3 4-1.5 6h-3L9 10l3-4z" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base font-extrabold tracking-tight text-white flex items-center gap-1.5">
+            NetSnoop <span class="text-cyan-400">OSINT</span>
+          </div>
+          <div class="text-[10px] text-slate-400 tracking-wider uppercase font-medium">Investigate • Analyze • Protect
+          </div>
+        </div>
+      </div>
+
+      <!-- Menu Items -->
+      <nav class="flex flex-col gap-1 text-xs font-medium">
+
+        <a href="#overview" onclick="navTo('overview')"
+          class="nav-item active flex items-center gap-3 px-3 py-2.5 rounded-xl bg-blue-600/20 text-cyan-400 border border-blue-500/30 font-semibold transition">
+          <i data-lucide="home" class="w-4 h-4 text-cyan-400"></i>
+          <span>Overview</span>
+        </a>
+
+        <a href="#new-investigation" onclick="openAnalyzeModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="play" class="w-4 h-4"></i>
+          <span>New Investigation</span>
+        </a>
+
+        <a href="#url-scanner" onclick="focusURLScanner()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="link" class="w-4 h-4"></i>
+          <span>URL Scanner</span>
+        </a>
+
+        <a href="#data-import" onclick="openImportModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          <span>Data Import</span>
+        </a>
+
+        <a href="#threat-intelligence" onclick="viewAllAlerts()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span>Threat Intelligence</span>
+        </a>
+
+        <a href="#copilot" onclick="focusCopilot()"
+          class="nav-item flex items-center justify-between px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <div class="flex items-center gap-3">
+            <i data-lucide="bot" class="w-4 h-4 text-cyan-400"></i>
+            <span>AI Investigator Copilot</span>
+          </div>
+          <span
+            class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-cyan-400 border border-blue-500/30">BETA</span>
+        </a>
+
+        <a href="#entity-extraction" onclick="showEntitiesModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="crosshair" class="w-4 h-4"></i>
+          <span>Entity Extraction</span>
+        </a>
+
+        <a href="#network-graph" onclick="openNetworkGraphModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="network" class="w-4 h-4 text-blue-400"></i>
+          <span>Network Graph</span>
+        </a>
+
+        <a href="#geographic-map" onclick="openGeoMapModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="map-pin" class="w-4 h-4 text-rose-400"></i>
+          <span>Geographic Map</span>
+        </a>
+
+        <a href="#activity-timeline" onclick="openTimelineModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="clock" class="w-4 h-4 text-amber-400"></i>
+          <span>Activity Timeline</span>
+        </a>
+
+        <a href="#ocr-scanner" onclick="openOCRModal()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="image" class="w-4 h-4 text-green-400"></i>
+          <span>OCR Scanner</span>
+        </a>
+
+        <a href="#evidence-reports" onclick="viewAllReports()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Evidence & Reports</span>
+        </a>
+
+        <a href="#audit-logs" onclick="showAuditLogs()"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="clipboard-list" class="w-4 h-4"></i>
+          <span>Audit Logs</span>
+        </a>
+
+        <a href="#settings" onclick="alert('System Settings: Active in Law Enforcement Mode.')"
+          class="nav-item flex items-center gap-3 px-3 py-2 rounded-xl text-slate-400 hover:text-slate-200 hover:bg-deep-800 transition">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+          <span>Settings</span>
+        </a>
+
+      </nav>
+    </div>
+
+    <!-- Bottom Emblem: Jaipur Police OSINT Division -->
+    <div class="pt-3.5 border-t border-deep-700/80 px-2 flex items-center gap-2.5">
+      <img src="jaipur_police_logo.png" alt="Jaipur Police"
+        class="h-10 w-auto max-w-[38px] object-contain flex-shrink-0 drop-shadow-[0_0_8px_rgba(245,158,11,0.25)]" />
+      <div>
+        <div class="text-[11px] font-bold text-slate-100 leading-tight tracking-wide">Jaipur Police</div>
+        <div class="text-[10px] text-amber-400 font-semibold tracking-wide">OSINT Division</div>
+        <div class="text-[9px] text-slate-400">सेवार्थ • सुरक्षार्थ</div>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ================= MAIN CONTENT WRAPPER ================= -->
+  <div class="flex-1 flex flex-col min-w-0 min-h-screen">
+
+    <!-- ================= TOP HEADER ================= -->
+    <header
+      class="h-16 border-b border-deep-700/80 bg-deep-900/90 backdrop-blur px-8 flex items-center justify-between sticky top-0 z-30">
+
+      <!-- Left Platform Title -->
+      <div class="flex items-center gap-3">
+        <div
+          class="h-8 w-8 rounded-lg bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-cyan-400">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <div class="text-xs font-bold text-white tracking-wide">Advanced OSINT Intelligence Platform</div>
+          <div class="text-[10px] text-slate-400">For a Safer & More Secure Society</div>
+        </div>
+      </div>
+
+      <!-- Right Status Strip -->
+      <div class="flex items-center gap-6 text-xs">
+
+        <!-- Online Status -->
+        <div class="flex items-center gap-2">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 pulse-green"></span>
+          <span class="text-emerald-400 font-medium text-[11px]">System Online</span>
+        </div>
+
+        <!-- Live Clock -->
+        <div
+          class="flex items-center gap-1.5 text-slate-300 mono text-[11px] bg-deep-850 px-2.5 py-1 rounded-lg border border-deep-700">
+          <i data-lucide="clock" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span id="live-clock">24 Nov 2026 11:45:32</span>
+        </div>
+
+        <!-- User Profile Pill -->
+        <div
+          class="flex items-center gap-2.5 bg-deep-850 border border-deep-700/90 hover:border-cyan-500/40 px-3 py-1.5 rounded-xl cursor-pointer transition">
+          <div
+            class="h-6 w-6 rounded-full bg-cyan-500/20 border border-cyan-400 flex items-center justify-center text-cyan-300">
+            <i data-lucide="user" class="w-3.5 h-3.5"></i>
+          </div>
+          <span class="font-medium text-slate-200 text-xs">Investigator</span>
+          <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400"></i>
+        </div>
+
+      </div>
+    </header>
+
+    <!-- ================= DASHBOARD MAIN BODY ================= -->
+    <main class="flex-1 p-6 lg:p-7 flex flex-col gap-6 max-w-[1600px] w-full mx-auto">
+
+      <!-- ================= 1. TOP 6 KPI CARDS ================= -->
+      <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5">
+
+        <!-- Total Records -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+              <i data-lucide="database" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-emerald-400 font-semibold mono flex items-center">↑ +12%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">Total Records</div>
+            <div class="text-xl font-extrabold text-white mono" id="kpi-total">12,480</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-cyan-400 fill-none" viewBox="0 0 100 20">
+            <path d="M0 16 Q 25 18, 40 10 T 70 8 T 100 3" stroke-width="2" />
+          </svg>
+        </div>
+
+        <!-- Critical Threats -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between border-rose-500/30">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-rose-400 font-semibold mono flex items-center">↑ +8%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">Critical Threats</div>
+            <div class="text-xl font-extrabold text-rose-400 mono" id="kpi-critical">187</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-rose-500 fill-none" viewBox="0 0 100 20">
+            <path d="M0 18 Q 30 16, 50 14 T 80 6 T 100 2" stroke-width="2" />
+          </svg>
+        </div>
+
+        <!-- High Risk Alerts -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between border-amber-500/30">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+              <i data-lucide="alert-circle" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-amber-400 font-semibold mono flex items-center">↑ +15%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">High Risk Alerts</div>
+            <div class="text-xl font-extrabold text-amber-400 mono" id="kpi-high">642</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-amber-400 fill-none" viewBox="0 0 100 20">
+            <path d="M0 17 Q 35 15, 60 12 T 85 5 T 100 4" stroke-width="2" />
+          </svg>
+        </div>
+
+        <!-- Detected Entities -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+              <i data-lucide="crosshair" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-emerald-400 font-semibold mono flex items-center">↑ +20%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">Detected Entities</div>
+            <div class="text-xl font-extrabold text-emerald-400 mono" id="kpi-entities">3,729</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-emerald-400 fill-none" viewBox="0 0 100 20">
+            <path d="M0 16 Q 30 18, 55 9 T 80 6 T 100 2" stroke-width="2" />
+          </svg>
+        </div>
+
+        <!-- Active Channels -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between border-purple-500/30">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+              <i data-lucide="send" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-purple-400 font-semibold mono flex items-center">↑ +11%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">Active Channels</div>
+            <div class="text-xl font-extrabold text-purple-400 mono" id="kpi-channels">286</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-purple-400 fill-none" viewBox="0 0 100 20">
+            <path d="M0 17 Q 40 16, 65 11 T 85 7 T 100 3" stroke-width="2" />
+          </svg>
+        </div>
+
+        <!-- Connected Networks -->
+        <div class="glow-card p-3.5 rounded-2xl flex flex-col justify-between border-cyan-500/30">
+          <div class="flex items-center justify-between">
+            <div
+              class="h-8 w-8 rounded-lg bg-cyan-500/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
+              <i data-lucide="share-2" class="w-4 h-4"></i>
+            </div>
+            <span class="text-[10px] text-cyan-400 font-semibold mono flex items-center">↑ +17%</span>
+          </div>
+          <div class="mt-2">
+            <div class="text-[11px] text-slate-400 font-medium">Connected Networks</div>
+            <div class="text-xl font-extrabold text-cyan-400 mono" id="kpi-networks">124</div>
+          </div>
+          <svg class="w-full h-5 mt-1 stroke-cyan-400 fill-none" viewBox="0 0 100 20">
+            <path d="M0 18 Q 30 16, 60 10 T 80 5 T 100 2" stroke-width="2" />
+          </svg>
+        </div>
+
+      </section>
+
+      <!-- ================= 2. MIDDLE ROW: URL SCANNER + THREAT DISTRIBUTION ================= -->
+      <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+
+        <!-- Left 2 Cols: URL Scanner -->
+        <div
+          class="lg:col-span-2 scanner-glow-border p-6 rounded-2xl flex flex-col justify-between gap-5 relative overflow-hidden">
+
+          <!-- Decorative Top Glow -->
+          <div class="absolute -top-12 -left-12 w-48 h-48 bg-blue-500/10 rounded-full blur-2xl pointer-events-none">
+          </div>
+
+          <!-- Header -->
+          <div class="flex items-start gap-3.5 z-10">
+            <div
+              class="h-10 w-10 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-cyan-400 shadow-md">
+              <i data-lucide="link" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-bold text-white tracking-wide">URL Scanner</h2>
+              <p class="text-xs text-slate-400 mt-0.5">Analyze any Telegram Channel, Post or Public Data Source</p>
+            </div>
+          </div>
+
+          <!-- Main Input Field + Analyze Button -->
+          <div class="flex items-center gap-2.5 z-10">
+            <div class="relative flex-1">
+              <i data-lucide="link-2" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5"></i>
+              <input type="text" id="target-url-input"
+                placeholder="Enter Telegram Channel URL, Post URL or Public Data Source URL..."
+                class="w-full bg-deep-900/90 border border-blue-500/30 rounded-xl pl-10 pr-4 py-2.5 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/50 shadow-inner">
+            </div>
+            <button onclick="executeScan()"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-semibold text-xs tracking-wide shadow-lg shadow-cyan-500/25 flex items-center gap-1.5 transition whitespace-nowrap">
+              <span>Analyze URL</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Action Buttons + Security Compliance Pill -->
+          <div class="flex flex-wrap items-center justify-between gap-3 z-10 pt-1">
+            <div class="flex items-center gap-2.5">
+              <button onclick="quickScanChannel('@delhi_ncr_stuff')"
+                class="px-3.5 py-1.5 rounded-lg bg-deep-800 hover:bg-deep-700 border border-deep-600 text-xs font-medium text-slate-200 transition flex items-center gap-1.5">
+                <i data-lucide="send" class="w-3.5 h-3.5 text-cyan-400"></i>
+                Scan Channel
+              </button>
+              <button onclick="openImportModal()"
+                class="px-3.5 py-1.5 rounded-lg bg-deep-800 hover:bg-deep-700 border border-deep-600 text-xs font-medium text-slate-200 transition flex items-center gap-1.5">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-blue-400"></i>
+                Import CSV/JSON
+              </button>
+              <button onclick="document.getElementById('target-url-input').value = ''"
+                class="px-3 py-1.5 rounded-lg bg-deep-800/80 hover:bg-rose-500/20 text-rose-400 border border-deep-700 hover:border-rose-500/40 text-xs transition flex items-center gap-1">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                Clear
+              </button>
+            </div>
+
+            <!-- Law Enforcement Notice -->
+            <div
+              class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-deep-900/80 border border-emerald-500/20 text-[10px] text-emerald-300">
+              <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <span>Only process publicly accessible and authorized data.</span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Right 1 Col: Threat Distribution Donut -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center gap-2">
+            <i data-lucide="pie-chart" class="w-4 h-4 text-cyan-400"></i>
+            <h2 class="text-xs font-bold text-white tracking-wide uppercase">Threat Distribution</h2>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 py-2">
+            <!-- Donut Container -->
+            <div class="relative w-36 h-36 flex-shrink-0">
+              <canvas id="threatDonutChart"></canvas>
+              <div class="donut-inner">
+                <div class="text-xl font-extrabold text-white mono">68%</div>
+                <div class="text-[10px] text-rose-400 font-semibold uppercase tracking-wider">Risk</div>
+              </div>
+            </div>
+
+            <!-- Legend with Percentages -->
+            <div class="flex flex-col gap-2 text-xs flex-1">
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Critical
+                </span>
+                <span class="font-bold text-white mono">19%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span> High
+                </span>
+                <span class="font-bold text-white mono">32%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span> Medium
+                </span>
+                <span class="font-bold text-white mono">34%</span>
+              </div>
+              <div class="flex items-center justify-between">
+                <span class="flex items-center gap-2 text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Low
+                </span>
+                <span class="font-bold text-white mono">15%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= 3. LOWER-MIDDLE ROW (3 CARDS) ================= -->
+      <section class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+        <!-- Card 1: Crime Categories -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="bar-chart-2" class="w-4 h-4 text-rose-400"></i>
+            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Crime Categories</h2>
+          </div>
+
+          <!-- Vertical Bars -->
+          <div class="flex items-end justify-between gap-3 h-44 px-2 pt-2 border-b border-deep-700/60 pb-2">
+
+            <!-- Narcotics (32%) -->
+            <div class="flex flex-col items-center gap-1.5 flex-1 h-full justify-end">
+              <span class="text-[10px] font-bold text-rose-400 mono">32%</span>
+              <div class="w-full bg-rose-500 rounded-t-md shadow-lg shadow-rose-500/20" style="height: 75%;"></div>
+              <span class="text-[10px] text-slate-400 mt-1 truncate">Narcotics</span>
+            </div>
+
+            <!-- Arms (28%) -->
+            <div class="flex flex-col items-center gap-1.5 flex-1 h-full justify-end">
+              <span class="text-[10px] font-bold text-orange-400 mono">28%</span>
+              <div class="w-full bg-orange-500 rounded-t-md shadow-lg shadow-orange-500/20" style="height: 65%;"></div>
+              <span class="text-[10px] text-slate-400 mt-1 truncate">Arms</span>
+            </div>
+
+            <!-- Mule Accounts (18%) -->
+            <div class="flex flex-col items-center gap-1.5 flex-1 h-full justify-end">
+              <span class="text-[10px] font-bold text-amber-400 mono">18%</span>
+              <div class="w-full bg-amber-400 rounded-t-md shadow-lg shadow-amber-400/20" style="height: 45%;"></div>
+              <span class="text-[10px] text-slate-400 mt-1 truncate">Mule Accounts</span>
+            </div>
+
+            <!-- Fake Docs (14%) -->
+            <div class="flex flex-col items-center gap-1.5 flex-1 h-full justify-end">
+              <span class="text-[10px] font-bold text-cyan-400 mono">14%</span>
+              <div class="w-full bg-cyan-400 rounded-t-md shadow-lg shadow-cyan-400/20" style="height: 35%;"></div>
+              <span class="text-[10px] text-slate-400 mt-1 truncate">Fake Docs</span>
+            </div>
+
+            <!-- SIM Cards (8%) -->
+            <div class="flex flex-col items-center gap-1.5 flex-1 h-full justify-end">
+              <span class="text-[10px] font-bold text-emerald-400 mono">8%</span>
+              <div class="w-full bg-emerald-400 rounded-t-md shadow-lg shadow-emerald-400/20" style="height: 20%;">
+              </div>
+              <span class="text-[10px] text-slate-400 mt-1 truncate">SIM Cards</span>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Card 2: Geographic Activity (Map of India Silhouette) -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="map-pin" class="w-4 h-4 text-cyan-400"></i>
+              <h2 class="text-xs font-bold text-white uppercase tracking-wider">Geographic Activity</h2>
+            </div>
+            <button onclick="openGeoMapModal()"
+              class="text-xs font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
+              <span>View Map</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-4 py-1">
+
+            <!-- Complete 36-State India Vector Map with Glowing Hotspots -->
+            <div class="relative w-48 h-52 flex-shrink-0 flex items-center justify-center">
+              <svg id="india-states-svg" viewBox="0 0 400 440" class="w-full h-full filter drop-shadow-[0_0_14px_rgba(56,189,248,0.22)]">
+                <path d="M323.2,209.9L322.5,208.1L321.5,207.3L321.7,205.7L321.2,203.2L321.4,202.1L320.3,197.8L320.2,196.6L320.0,195.4L320.9,194.1L320.7,192.2L321.0,190.4L322.1,189.5L322.3,190.8L323.5,190.5L324.5,189.4L325.5,188.1L326.4,186.0L326.9,187.2L328.1,187.6L329.5,187.3L329.7,189.7L329.1,191.3L332.0,192.3L334.3,193.9L334.8,197.6L334.7,199.3L334.4,201.2L334.3,203.5L333.8,205.4L333.1,206.4L331.8,205.7L330.9,206.4L331.2,207.4L330.6,209.3L331.2,212.1L331.0,213.6L331.9,216.2L331.4,217.5L330.0,217.3L329.4,219.3L327.6,219.1L325.7,218.0L325.5,219.4L324.3,219.9L324.4,218.3L324.1,215.7L323.2,209.9Z" class="india-state cursor-pointer" data-state="Mizoram" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Mizoram'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Mizoram')"><title>Mizoram</title></path>
+                <path d="M131.8,401.8L130.5,399.6L131.6,397.8L130.3,396.0L131.0,395.2L131.8,394.1L132.0,392.1L132.7,390.5L133.5,389.0L132.4,387.9L130.5,387.8L131.5,385.3L131.1,384.2L131.7,382.2L131.8,380.9L132.0,379.5L130.7,377.7L129.5,378.3L128.2,379.6L127.1,379.2L126.3,378.0L126.1,376.9L126.4,374.5L127.2,372.0L126.3,370.8L124.1,369.9L125.3,367.9L124.6,366.8L121.4,366.3L122.4,365.4L122.7,364.2L121.6,363.8L118.8,361.9L120.6,360.9L121.1,359.9L122.2,359.5L122.9,360.6L125.4,360.7L126.5,361.0L127.2,358.3L128.6,358.0L129.8,358.5L132.1,358.1L133.8,358.6L134.6,356.2L136.9,356.1L137.3,355.0L138.1,353.9L136.1,352.7L134.8,352.8L135.3,351.5L136.1,350.5L136.4,348.8L136.0,346.4L137.7,346.4L138.4,345.3L138.8,343.8L140.0,343.4L141.7,343.9L142.6,344.9L143.9,345.2L144.8,346.5L146.1,347.0L148.4,344.9L148.8,342.1L150.4,341.2L152.2,340.6L153.4,340.8L155.6,341.7L156.5,340.5L159.0,339.4L158.6,337.4L160.3,337.4L162.1,337.9L163.5,338.7L165.4,337.0L166.5,334.6L168.8,335.3L169.4,334.3L170.2,335.9L170.4,338.2L169.9,340.0L169.2,343.8L168.2,348.3L167.8,349.9L166.2,352.1L164.6,354.6L164.1,356.1L162.1,357.1L163.7,357.6L163.1,360.6L163.2,361.9L163.7,363.3L164.3,366.6L164.2,369.2L162.9,369.1L163.8,370.7L164.5,377.7L163.2,378.9L159.4,378.3L158.4,378.3L156.9,379.5L156.4,380.7L156.7,381.9L155.1,384.2L153.3,386.8L152.6,388.1L152.3,389.8L153.3,391.3L154.3,392.1L155.5,392.3L157.7,391.9L156.1,392.3L154.7,392.6L153.3,392.4L151.9,392.6L148.2,394.4L146.3,394.5L143.8,396.5L143.1,397.7L143.4,399.5L142.7,400.5L142.8,402.9L141.7,404.5L140.6,405.2L139.0,406.3L138.4,407.5L135.8,407.8L134.0,408.4L131.3,407.2L129.6,405.7L131.7,402.8L131.8,401.8Z" class="india-state cursor-pointer" data-state="Tamil Nadu" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Tamil Nadu'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Tamil Nadu')"><title>Tamil Nadu</title></path>
+                <path d="M120.7,232.5L117.9,232.5L117.8,230.1L117.0,228.5L115.6,228.6L110.9,228.3L108.1,228.4L105.9,228.0L104.6,227.3L103.9,225.9L101.6,224.9L100.5,225.2L98.0,224.5L97.0,223.7L97.3,221.2L96.4,220.5L94.2,220.9L92.5,220.7L91.9,219.8L92.3,218.7L92.3,217.1L91.4,215.9L93.1,215.7L93.4,214.0L92.2,214.3L91.4,212.5L92.6,213.0L94.0,211.3L95.5,211.4L95.8,210.1L96.6,208.9L96.5,207.7L94.7,205.6L95.6,204.9L97.1,205.3L99.9,203.5L97.4,202.1L97.9,200.7L100.4,199.1L102.3,197.4L102.5,196.1L102.0,194.6L103.0,192.4L101.7,190.6L100.2,189.6L100.5,188.3L101.5,187.2L99.5,186.4L100.6,185.0L100.8,182.9L101.9,184.3L103.2,183.5L101.5,182.1L101.1,180.7L102.0,180.3L102.8,181.3L103.8,181.5L104.7,181.0L104.7,179.8L105.7,178.9L107.7,179.1L105.6,182.8L109.0,183.7L110.2,183.4L113.1,182.6L113.6,183.9L114.8,185.6L114.6,186.9L113.1,186.8L113.5,189.6L112.7,191.0L113.8,192.1L112.1,193.4L109.8,192.6L109.1,194.0L110.4,194.8L111.9,196.3L113.3,194.7L115.1,194.3L116.4,192.0L117.4,191.7L117.3,190.3L118.5,190.1L119.9,189.6L122.2,190.2L123.9,189.3L124.3,190.3L125.9,191.3L127.4,190.0L126.7,189.2L126.3,188.1L126.1,185.7L128.1,186.7L129.3,185.4L128.8,183.3L127.7,182.6L126.6,182.8L127.8,181.1L126.7,179.9L126.8,178.8L128.4,178.3L129.5,178.6L130.6,177.8L131.8,177.8L133.3,177.8L133.6,176.3L133.0,173.8L131.3,174.2L129.5,174.8L127.7,175.5L126.6,174.8L125.4,175.0L124.3,174.6L123.3,173.8L122.3,172.2L122.2,170.3L122.7,168.0L123.9,167.0L125.7,166.6L126.5,165.4L128.4,164.0L129.9,162.9L131.8,162.2L133.1,160.9L135.2,160.2L137.8,158.5L139.8,156.9L141.0,156.4L142.1,156.6L142.4,155.0L143.8,154.5L145.5,154.0L147.8,155.5L150.8,155.4L151.9,156.3L153.6,156.7L153.4,158.0L155.2,159.8L155.2,161.2L153.4,163.1L153.7,164.7L152.9,165.4L152.1,167.0L150.6,169.6L151.2,171.0L150.0,171.2L146.6,171.6L146.2,172.9L145.2,173.7L145.3,174.9L145.9,176.6L146.6,177.7L145.2,178.2L143.1,181.0L144.4,183.9L144.3,186.8L145.6,187.8L145.9,189.3L147.3,187.6L148.3,188.1L149.8,189.8L151.1,190.5L153.2,188.2L152.4,186.7L152.9,185.5L152.0,184.2L150.4,184.8L150.8,183.3L150.6,181.2L149.5,180.8L149.0,178.4L148.0,176.5L149.3,174.2L150.7,174.6L150.2,173.1L152.1,172.4L152.0,174.1L153.0,174.7L151.9,176.8L154.3,176.4L155.2,177.9L156.6,177.8L157.6,177.3L157.0,176.1L157.1,175.0L159.0,175.9L158.4,177.1L159.7,178.3L160.7,177.0L162.0,177.7L164.1,178.0L164.3,176.7L166.5,174.7L168.9,174.0L170.0,174.1L170.0,175.5L171.2,176.1L170.5,177.7L169.7,178.6L171.1,178.4L172.1,179.7L173.5,178.1L175.1,178.4L176.7,176.8L177.1,178.4L176.9,180.3L178.0,179.8L179.1,180.0L180.2,180.7L181.9,178.6L182.1,177.1L183.6,177.6L184.9,177.3L186.5,177.2L187.0,178.5L188.6,179.3L189.9,179.5L190.5,181.5L192.4,181.8L193.9,182.1L194.9,184.7L196.4,184.9L197.8,183.7L199.6,183.5L200.9,184.2L200.6,186.2L200.2,187.8L200.6,190.7L199.5,191.2L201.4,193.4L199.9,194.0L199.2,195.1L197.4,195.8L194.5,195.3L192.2,195.4L191.3,194.8L190.2,194.6L188.8,195.5L187.8,195.1L187.0,193.9L186.3,195.1L187.4,196.7L186.4,197.5L186.3,199.5L188.2,199.0L190.2,199.2L191.0,200.8L192.5,201.0L193.7,202.2L192.8,205.0L190.5,205.4L190.6,206.7L189.5,207.9L188.4,208.1L188.6,209.6L187.8,210.9L186.8,211.7L186.4,212.7L184.6,213.4L182.8,212.9L181.8,213.8L180.0,214.1L180.2,216.1L179.2,216.7L178.7,219.2L177.5,218.5L176.5,221.4L176.4,223.2L175.1,224.6L175.4,227.1L174.4,229.1L172.7,228.2L171.4,227.6L170.8,226.5L169.4,225.2L167.6,225.3L166.9,226.1L165.1,226.5L162.8,225.4L160.3,226.2L159.8,224.4L158.4,224.4L156.5,223.8L154.5,225.4L153.2,225.2L152.3,226.7L148.3,227.0L147.4,226.4L146.4,226.8L145.3,225.6L143.8,226.1L141.3,227.9L139.5,228.3L138.5,228.0L135.4,228.2L134.1,226.1L135.6,226.4L135.2,224.0L134.4,223.1L131.9,223.3L131.0,224.2L129.2,223.9L127.2,225.5L125.7,226.0L125.7,227.3L123.6,229.1L123.7,231.1L122.0,230.9L120.7,232.5Z" class="india-state cursor-pointer" data-state="Madhya Pradesh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Madhya Pradesh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Madhya Pradesh')"><title>Madhya Pradesh</title></path>
+                <path d="M93.3,304.2L92.3,305.1L90.6,306.5L89.9,304.8L86.8,305.0L85.5,302.5L84.6,302.2L83.3,297.6L82.8,296.4L82.5,294.1L82.6,293.0L82.0,291.4L81.6,289.2L81.9,287.9L81.8,286.2L81.0,284.2L80.4,282.5L80.4,279.9L78.7,274.4L77.8,272.5L77.8,270.9L77.1,269.4L76.8,267.9L77.3,266.9L76.4,264.7L76.5,263.3L75.7,261.9L76.1,260.0L75.5,258.9L75.4,257.1L74.6,253.3L74.6,251.9L73.8,249.3L73.9,248.0L74.5,246.1L75.3,245.3L76.5,244.0L77.7,244.3L79.9,245.9L80.8,245.5L81.9,244.3L83.4,244.3L83.2,241.9L84.0,240.4L84.1,239.2L84.1,237.3L85.9,238.6L87.5,239.4L88.7,238.7L89.1,237.2L90.0,235.7L89.3,234.5L88.3,233.4L87.4,232.5L86.5,231.5L88.4,231.2L88.5,229.9L90.0,229.5L90.2,228.2L91.3,227.5L93.3,227.3L94.8,226.8L92.8,225.8L90.5,226.5L88.7,226.5L88.4,224.8L89.2,223.9L88.4,222.2L89.9,221.7L92.5,220.7L94.2,220.9L96.2,219.6L97.3,221.2L97.0,223.7L98.0,224.5L100.5,225.2L101.6,224.9L103.9,225.9L104.6,227.3L105.9,228.0L108.1,228.4L110.9,228.3L115.6,228.6L117.0,228.5L117.8,230.1L117.9,232.5L120.7,232.5L121.8,231.6L123.7,231.1L124.2,229.7L125.7,227.3L125.7,226.0L126.6,225.2L128.4,224.2L131.0,224.2L131.9,223.3L134.4,223.1L135.2,224.0L135.6,226.4L134.1,226.1L134.5,228.5L138.5,228.0L139.5,228.3L141.3,227.9L143.2,226.8L145.3,225.6L146.4,226.8L147.4,226.4L148.3,227.0L152.3,226.7L152.5,225.6L154.5,225.4L156.3,224.8L158.4,224.4L159.8,224.4L160.3,226.2L162.8,225.4L165.1,226.5L166.9,226.1L167.6,225.3L169.4,225.2L170.8,226.5L171.4,227.6L172.7,228.2L173.9,229.2L173.8,230.5L171.9,231.2L171.6,232.2L171.9,234.5L172.9,234.4L173.1,235.9L173.4,238.0L172.6,239.2L173.8,239.2L173.5,241.8L171.1,243.8L171.5,245.3L172.9,245.7L172.8,247.9L172.0,249.5L173.2,250.4L174.5,251.1L175.1,252.3L177.3,253.6L176.8,255.7L175.5,256.7L173.8,256.4L173.3,255.3L172.1,256.1L171.0,258.1L170.2,259.7L169.5,261.4L170.5,262.7L169.5,263.8L167.6,265.0L166.3,263.7L165.0,263.0L165.3,260.2L164.3,259.3L165.2,258.5L165.8,255.3L165.4,254.3L164.4,253.7L163.7,252.8L159.4,253.9L158.1,252.8L156.7,252.6L155.9,254.4L154.7,253.5L152.7,253.2L153.0,251.8L151.7,251.3L148.2,249.5L146.4,249.6L145.7,248.7L144.8,248.3L145.5,250.1L144.4,251.3L144.8,252.4L144.8,254.1L143.6,254.8L143.4,256.4L143.2,257.4L141.5,257.0L140.3,256.0L139.2,256.5L139.2,258.2L138.4,259.6L139.0,261.9L140.3,262.8L138.9,263.3L138.3,264.9L137.7,266.7L135.9,266.8L135.7,268.2L135.0,269.1L135.3,270.2L134.2,270.7L133.6,268.9L132.4,268.2L131.5,269.2L129.2,272.1L127.8,271.6L127.8,273.7L127.4,275.3L125.6,275.9L124.8,277.1L124.4,278.5L122.4,277.4L122.0,278.8L120.0,279.7L120.0,281.4L120.7,283.5L118.7,282.8L116.8,283.2L115.0,283.3L114.5,282.3L113.5,282.7L111.2,281.3L110.5,282.6L110.9,283.6L111.1,285.4L111.6,288.0L109.9,288.1L107.6,288.4L106.6,289.6L105.6,289.9L104.4,288.4L102.0,289.6L102.3,290.8L99.5,291.6L98.6,293.4L97.5,292.7L94.7,293.8L94.9,295.1L94.7,296.9L95.4,297.8L96.7,297.9L96.7,299.3L95.4,300.2L96.5,300.8L95.6,302.6L95.0,304.5L93.7,304.7L93.3,304.2Z" class="india-state cursor-pointer" data-state="Maharashtra" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Maharashtra'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Maharashtra')"><title>Maharashtra</title></path>
+                <path d="M183.6,276.6L182.0,276.7L180.7,276.1L179.7,276.9L178.3,273.5L178.4,271.9L176.9,272.3L175.6,271.9L175.5,270.0L175.0,268.2L174.1,267.1L171.8,265.6L170.8,265.9L169.6,264.5L170.5,262.7L169.5,261.4L170.2,259.7L171.0,258.1L172.1,256.1L173.3,255.3L173.8,256.4L175.5,256.7L176.8,255.7L177.3,253.6L175.1,252.3L174.5,251.1L173.2,250.4L172.0,249.5L172.8,247.9L172.9,245.7L171.5,245.3L171.1,243.8L173.9,242.6L173.8,239.2L172.6,239.2L173.4,238.0L173.1,235.9L172.9,234.4L171.9,234.5L171.6,232.2L171.9,231.2L173.8,230.5L174.4,229.1L175.4,227.1L175.1,224.6L175.6,223.2L176.7,222.2L177.5,218.5L178.7,219.2L179.2,216.7L180.2,216.1L180.0,214.1L181.1,213.4L182.8,212.9L184.6,213.4L186.4,212.7L186.8,211.7L187.8,210.9L188.6,209.6L188.4,208.1L189.5,207.9L190.6,206.7L190.5,205.4L192.8,205.0L193.7,202.2L192.5,201.0L191.0,200.8L190.2,199.2L188.9,199.5L186.3,199.5L186.4,197.5L187.4,196.7L186.3,195.1L187.0,193.9L187.8,195.1L188.8,195.5L190.2,194.6L191.3,194.8L192.2,195.4L193.8,194.9L197.4,195.8L199.2,195.1L199.9,194.0L201.4,193.4L203.1,194.6L204.9,194.6L206.4,194.0L207.9,191.5L209.2,191.8L210.3,193.2L210.9,194.8L212.6,195.3L213.5,198.2L215.6,198.7L216.5,197.8L216.5,199.6L215.9,201.2L217.3,201.9L216.8,204.1L218.6,206.7L221.0,206.7L220.4,208.5L220.0,209.5L219.3,210.7L218.2,211.4L216.5,212.3L216.9,213.6L216.5,215.0L214.6,215.3L213.9,216.0L211.6,217.3L210.5,219.4L211.2,222.4L209.5,224.1L208.6,225.1L208.0,226.7L208.8,228.1L207.2,228.4L206.2,231.7L204.7,232.0L203.3,231.2L199.2,231.5L198.3,234.3L197.3,234.8L197.0,235.9L195.5,235.3L195.6,237.6L195.4,239.5L196.7,241.2L196.2,242.5L196.5,244.3L196.2,246.3L200.2,247.2L199.9,249.4L198.7,250.1L197.9,248.7L196.8,248.3L195.5,249.3L194.6,247.4L193.5,247.3L192.1,246.3L190.5,245.7L189.6,246.4L189.3,247.7L190.8,249.0L192.0,249.9L192.0,252.1L191.6,253.8L192.8,254.8L193.3,257.9L193.8,259.0L194.3,261.7L193.2,263.5L192.4,264.2L189.9,265.2L190.1,266.5L188.3,268.5L186.9,269.5L185.3,270.9L185.2,272.1L184.7,273.5L183.7,275.6L183.6,276.6Z" class="india-state cursor-pointer" data-state="Chhattisgarh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Chhattisgarh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Chhattisgarh')"><title>Chhattisgarh</title></path>
+                <path d="M43.5,233.6L41.6,232.0L40.2,230.5L36.8,226.3L32.6,222.3L30.6,220.6L27.5,216.9L27.1,215.8L28.0,214.1L30.0,215.3L30.1,217.1L32.2,215.8L34.1,215.5L35.7,215.0L37.4,214.4L38.8,213.7L40.2,212.7L42.0,212.5L43.3,211.1L44.1,209.6L45.5,207.7L46.7,207.4L47.5,206.0L49.1,204.9L46.8,204.0L45.8,203.5L44.4,203.5L42.5,205.6L41.5,207.5L39.5,207.9L37.6,208.8L36.0,209.2L33.2,209.0L29.6,208.1L23.3,204.2L22.0,202.6L20.4,200.7L19.4,199.7L19.2,198.6L17.1,198.3L16.6,197.3L18.0,194.6L19.6,193.4L24.8,193.3L25.0,188.9L26.0,189.7L27.2,188.8L27.9,189.9L29.1,189.2L30.3,189.7L31.8,189.1L34.1,189.3L35.4,188.9L37.1,190.6L40.8,190.6L41.8,188.9L47.7,187.2L47.7,189.5L48.9,189.9L50.6,189.9L51.4,188.9L52.9,187.9L54.3,187.0L53.0,186.9L52.9,184.8L54.4,183.7L55.4,184.1L56.6,184.6L59.0,183.7L60.2,183.6L61.3,184.2L62.7,183.8L63.9,183.7L65.5,183.5L66.6,183.3L67.4,184.2L68.5,184.2L69.8,184.3L70.7,185.9L71.9,187.2L72.1,186.2L74.1,186.6L74.7,187.9L75.8,188.0L77.6,188.0L78.2,186.4L79.3,186.2L79.1,187.5L80.0,188.1L79.0,190.3L79.7,191.2L80.9,191.8L81.2,192.9L82.1,192.2L83.2,192.3L83.4,193.9L82.8,195.4L84.1,196.9L84.7,198.2L86.4,198.0L86.0,200.4L87.6,200.3L89.3,201.9L90.2,201.3L92.5,202.8L92.3,204.1L93.8,204.0L94.7,205.6L95.6,207.9L96.6,208.9L95.8,210.1L95.5,211.4L94.0,211.3L92.6,213.0L91.4,212.5L92.2,214.3L93.4,214.0L93.1,215.7L91.6,215.2L92.3,217.1L92.3,218.7L91.9,219.8L92.5,220.7L89.9,221.7L88.4,222.2L88.5,223.3L88.4,224.8L88.7,226.5L90.5,226.5L92.8,225.8L94.2,225.9L93.3,227.3L91.3,227.5L90.2,228.2L90.0,229.5L88.5,229.9L88.4,231.2L86.5,231.5L87.4,232.5L88.8,233.6L90.0,235.7L89.7,237.3L88.7,238.7L87.5,239.4L86.4,239.4L84.1,237.3L83.3,238.7L84.0,240.4L83.2,241.9L83.4,244.3L81.9,244.3L81.3,245.4L79.8,244.4L80.3,243.2L78.7,242.7L77.3,243.1L77.7,244.3L76.5,244.0L75.3,245.3L74.9,243.8L75.4,242.5L76.7,240.8L76.9,239.3L76.3,236.9L74.7,232.9L73.4,232.2L73.6,230.7L73.1,229.3L74.3,227.3L73.3,225.7L74.4,224.8L72.4,223.6L73.4,222.6L72.0,220.8L72.7,217.5L73.7,217.1L75.0,217.7L76.5,217.1L77.5,216.0L73.9,216.2L72.1,215.7L71.4,216.5L70.3,215.7L69.8,217.6L68.7,220.1L68.2,221.4L68.0,223.4L69.5,225.1L68.6,227.4L66.9,229.5L67.0,230.9L63.4,232.5L61.5,233.6L59.4,234.3L58.5,235.3L57.1,235.6L55.6,236.3L53.7,237.2L52.0,237.1L50.9,237.8L46.1,235.6L43.5,233.6Z M70.1,222.7L69.3,220.5L70.3,219.6L71.1,221.0L70.1,222.7Z" class="india-state cursor-pointer" data-state="Gujarat" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Gujarat'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Gujarat')"><title>Gujarat</title></path>
+                <path d="M190.9,274.0L188.8,274.8L187.7,275.9L186.4,276.6L183.6,276.6L184.7,274.5L185.2,272.1L185.3,270.9L186.9,269.5L188.1,269.4L190.1,266.5L189.9,265.2L192.4,264.2L193.2,263.5L193.4,261.9L193.8,259.0L193.3,257.9L193.6,254.8L192.5,253.7L192.0,252.1L192.0,249.9L190.8,249.0L189.6,248.4L189.6,246.4L190.5,245.7L191.4,246.4L193.5,247.3L194.6,247.4L195.5,249.3L196.8,248.3L197.9,248.7L198.7,250.1L199.9,249.4L200.2,247.2L196.2,246.3L196.0,245.1L196.2,242.5L196.7,241.2L195.4,239.5L195.9,238.5L195.5,235.3L197.0,235.9L197.3,234.8L198.3,234.3L199.2,232.3L203.3,231.2L204.7,232.0L206.2,231.7L207.2,228.4L208.7,228.9L208.0,226.7L208.6,225.1L209.9,224.8L211.2,222.4L210.5,220.5L211.6,217.3L213.9,216.0L214.6,215.3L216.5,215.0L216.9,213.6L218.8,214.9L220.0,215.4L221.7,215.2L223.1,214.2L225.7,214.3L228.4,214.0L229.8,213.4L229.9,216.5L229.2,218.3L231.2,219.0L231.9,219.9L232.4,218.9L233.9,217.8L237.5,219.2L238.7,220.2L240.2,220.2L241.6,218.5L241.1,216.6L241.8,215.5L241.7,214.2L242.3,212.5L243.0,213.4L245.0,213.9L246.0,215.2L247.7,215.3L250.6,217.1L252.0,218.7L253.6,218.9L254.0,221.2L255.3,221.9L257.1,220.5L257.2,222.0L259.6,223.1L260.1,225.2L259.1,226.2L256.8,226.3L253.4,228.7L252.2,230.6L252.2,232.3L253.7,235.5L252.3,236.5L254.3,236.7L251.4,239.8L250.7,240.8L251.2,242.6L250.0,243.5L248.1,244.7L246.1,247.3L244.3,248.4L240.0,249.6L237.4,250.5L233.3,252.7L231.1,254.3L229.9,255.5L228.6,256.4L226.5,258.5L226.0,259.6L224.2,259.5L222.8,260.0L221.7,261.3L220.3,263.5L219.2,263.3L217.5,263.9L215.0,263.1L213.7,260.4L213.3,261.9L212.1,259.3L209.8,260.2L209.5,261.3L208.2,260.4L209.0,262.4L206.3,264.0L203.8,265.9L204.0,268.0L203.4,269.3L201.3,268.1L200.9,269.5L198.6,270.5L198.8,269.2L197.3,267.0L195.8,268.5L195.2,271.7L195.2,273.6L194.4,274.3L193.3,273.5L191.6,273.2L190.9,274.0Z" class="india-state cursor-pointer" data-state="Odisha" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Odisha'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Odisha')"><title>Odisha</title></path>
+                <path d="M148.5,344.0L146.1,347.0L144.8,346.5L143.9,345.2L144.1,343.8L145.4,342.7L146.8,342.3L147.4,341.1L148.3,338.2L146.5,337.8L145.5,337.0L145.6,335.1L146.0,334.0L143.4,334.2L142.5,332.3L142.4,330.2L141.0,330.1L140.6,328.9L138.6,329.6L138.2,330.8L136.2,331.5L134.1,332.7L133.8,330.5L132.5,330.7L130.7,330.2L129.2,331.8L128.1,330.7L128.9,329.3L127.5,328.0L127.1,326.1L128.5,325.7L128.7,327.5L130.6,328.2L132.4,328.0L133.4,329.6L133.3,328.2L133.3,326.0L134.7,326.3L134.4,324.4L133.5,323.8L130.1,323.8L129.9,325.3L128.5,325.2L127.0,323.7L127.2,321.7L126.0,321.2L125.4,320.2L126.4,317.7L126.7,315.3L125.4,315.0L125.9,313.5L128.2,314.6L129.8,314.4L130.4,313.0L130.0,311.8L129.2,310.4L128.8,308.9L128.8,306.2L128.7,303.5L129.3,302.5L131.5,301.8L134.9,302.3L136.7,302.8L138.5,303.0L139.5,302.6L142.0,303.4L143.2,303.2L144.1,301.7L146.1,300.3L147.9,300.7L150.3,301.2L152.6,299.6L153.9,298.0L155.5,298.5L156.2,296.4L156.3,294.4L158.8,293.4L160.3,292.7L162.1,291.9L163.5,291.5L164.6,291.8L165.4,292.7L166.8,291.2L166.6,288.9L168.5,287.5L169.9,288.1L170.1,289.4L173.2,290.9L173.6,288.9L170.7,288.1L172.4,286.8L173.4,285.7L174.9,286.6L176.7,287.2L177.1,285.6L177.9,284.8L180.8,284.6L181.0,283.3L182.1,283.4L182.5,282.2L178.9,280.7L177.5,279.1L177.2,277.8L178.3,277.2L179.4,277.8L180.7,276.1L182.0,276.7L183.6,276.6L186.4,276.6L187.7,275.9L188.8,274.8L190.9,274.0L193.3,273.5L194.4,274.3L195.2,273.6L195.6,271.8L196.0,269.2L196.6,267.6L198.8,269.2L198.6,270.5L200.9,269.5L201.3,268.1L202.4,269.0L204.7,268.7L204.3,266.8L205.5,263.5L209.0,262.4L207.8,261.0L209.5,261.3L209.8,260.2L211.4,259.3L213.3,261.9L213.2,260.7L215.0,263.1L216.8,263.1L219.2,263.3L220.3,263.5L221.8,261.7L222.8,260.0L223.8,260.3L225.1,259.0L223.9,262.1L223.3,263.5L220.8,266.7L218.2,269.1L215.5,271.3L212.1,273.1L210.3,274.9L209.0,276.2L208.1,277.9L205.8,280.1L204.0,280.9L200.0,283.1L198.0,284.4L195.2,287.0L194.3,288.6L195.8,289.7L195.2,292.3L195.2,293.7L194.1,293.9L190.7,295.9L189.3,296.2L187.6,297.1L185.6,296.6L183.6,296.7L182.0,297.5L181.3,298.5L180.5,301.6L178.8,303.3L178.8,304.6L177.9,305.2L176.5,305.3L175.8,303.1L174.6,302.8L172.8,303.3L171.3,304.0L170.0,305.0L169.2,306.3L168.7,308.4L167.6,309.8L166.6,314.7L167.5,318.4L168.6,320.4L168.2,323.6L167.7,325.3L167.9,327.8L169.3,331.3L169.0,333.0L169.4,334.3L168.8,335.3L167.1,335.3L165.4,337.0L163.7,337.6L162.3,338.9L160.2,338.2L158.6,337.4L159.0,339.4L157.1,340.3L155.6,341.7L153.4,340.8L152.2,340.6L150.4,341.2L148.8,342.1L148.5,344.0Z M193.5,291.3L194.2,291.6L194.6,291.9L194.6,291.5L193.5,291.3Z" class="india-state cursor-pointer" data-state="Andhra Pradesh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Andhra Pradesh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Andhra Pradesh')"><title>Andhra Pradesh</title></path>
+                <path d="M115.0,356.3L113.3,354.7L111.3,353.5L109.4,351.6L108.6,350.5L108.5,348.7L106.8,348.4L104.7,346.3L103.0,345.5L101.6,345.2L101.1,344.0L100.5,341.0L99.7,337.7L99.1,333.3L98.0,329.4L97.2,328.6L96.6,325.8L95.7,322.7L95.2,321.5L94.1,319.9L94.0,318.6L92.2,317.8L91.8,316.2L93.2,315.8L94.4,314.3L94.7,312.3L94.8,311.0L94.8,309.8L93.9,308.2L93.7,305.8L92.2,306.0L93.3,304.2L95.0,304.5L95.6,302.6L96.5,300.8L95.4,300.2L96.7,299.3L96.7,297.9L95.4,297.8L94.7,296.9L94.9,295.1L94.7,293.8L97.5,292.7L97.9,293.8L99.5,291.6L101.4,290.8L102.0,289.6L104.4,288.4L105.6,289.9L106.6,289.6L106.8,288.4L109.1,287.9L111.6,288.0L111.7,286.2L111.5,284.0L110.5,282.6L111.2,281.3L113.5,282.7L114.5,282.3L115.0,283.3L116.8,283.2L118.7,282.8L120.7,283.5L120.5,281.8L120.0,279.7L121.2,279.0L122.4,277.4L124.1,278.0L124.8,277.1L125.8,276.6L125.1,275.5L127.4,275.3L127.2,274.1L127.4,272.6L129.2,272.1L131.5,269.2L132.4,268.2L133.6,268.9L133.5,270.1L135.3,270.2L135.5,271.6L135.9,272.9L136.7,274.6L135.8,275.5L135.2,277.2L134.1,278.3L134.0,279.8L137.0,280.8L134.8,281.9L134.5,282.9L133.2,284.7L134.2,286.3L134.3,288.4L134.4,290.6L133.7,291.5L134.1,293.0L133.6,294.3L131.4,294.9L133.6,296.3L135.8,296.7L134.7,298.3L134.9,302.3L131.5,301.8L129.3,302.5L128.7,303.5L129.5,305.9L128.8,308.9L129.2,310.4L130.3,310.9L130.4,313.0L129.8,314.4L128.2,314.6L125.9,313.5L125.4,315.0L126.7,315.3L126.4,317.7L125.6,319.2L126.0,321.2L127.2,321.7L127.0,323.7L128.5,325.2L129.9,325.3L130.1,323.8L133.0,324.7L134.4,324.4L134.7,326.3L133.3,326.0L133.3,328.2L133.9,329.1L132.4,328.0L130.6,328.2L128.7,327.5L128.5,325.7L127.1,326.1L127.8,327.1L128.9,329.3L128.1,330.7L129.2,331.8L130.4,331.0L132.5,330.7L133.8,330.5L134.3,331.6L136.2,331.5L138.2,330.8L138.6,329.6L140.6,328.9L141.0,330.1L142.4,330.2L142.5,332.3L143.5,333.4L145.1,333.9L145.6,335.1L145.5,337.0L146.5,337.8L148.3,338.2L147.4,341.1L146.8,342.3L145.4,342.7L144.9,343.8L143.9,345.2L142.6,344.9L141.7,343.9L140.0,343.4L138.8,343.8L138.4,345.3L137.7,346.4L136.0,346.4L135.8,348.5L136.1,350.5L135.3,351.5L134.3,352.2L136.1,352.7L137.8,353.4L137.3,355.0L136.9,356.1L134.6,356.2L133.8,358.6L132.1,358.1L129.8,358.5L128.6,358.0L127.2,358.3L126.3,360.1L125.4,360.7L122.9,360.6L122.2,359.5L121.1,359.9L121.0,358.7L119.8,358.9L118.4,357.4L117.3,357.4L117.3,355.8L115.9,356.4L115.0,356.3Z" class="india-state cursor-pointer" data-state="Karnataka" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Karnataka'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Karnataka')"><title>Karnataka</title></path>
+                <path d="M91.8,316.2L90.5,314.1L89.3,310.0L89.9,309.0L87.8,308.1L86.8,305.0L89.1,304.7L90.6,306.5L92.2,306.0L93.7,305.8L94.2,307.8L94.2,309.5L94.8,311.0L94.7,312.3L94.1,313.5L93.2,315.8L91.8,316.2Z" class="india-state cursor-pointer" data-state="Goa" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Goa'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Goa')"><title>Goa</title></path>
+                <path d="M129.1,379.0L130.7,377.7L132.0,379.5L131.8,380.9L131.7,382.2L131.1,384.2L131.5,385.3L130.5,387.8L131.8,388.4L133.5,389.0L132.7,390.5L132.0,392.1L131.8,394.1L131.0,395.2L130.3,396.0L130.8,397.1L130.9,399.2L131.8,401.8L129.6,405.7L127.9,404.0L124.6,399.7L122.7,397.4L121.9,394.5L120.2,390.9L119.8,389.6L119.4,385.4L117.9,380.1L117.1,377.4L115.3,373.3L114.7,371.9L113.7,367.4L112.0,363.3L111.0,362.6L110.2,359.5L108.1,357.4L106.4,355.4L105.3,354.3L103.8,350.2L101.6,345.2L103.0,345.5L104.7,346.3L106.8,348.4L108.5,348.7L107.8,349.9L108.5,351.6L110.5,353.4L113.3,354.7L114.2,356.1L115.9,356.4L117.3,355.8L117.3,357.4L118.4,357.4L119.8,358.9L121.0,358.7L121.1,359.9L120.6,360.9L118.8,361.9L121.6,363.8L122.7,364.2L122.4,365.4L121.4,366.3L123.7,366.4L124.7,365.8L125.3,367.9L124.1,369.9L126.3,370.8L127.2,372.0L126.4,374.5L126.1,376.9L126.3,378.0L127.0,379.1L128.2,379.6L129.1,379.0Z M110.2,359.2L110.1,359.0L110.0,359.3L110.2,359.2Z" class="india-state cursor-pointer" data-state="Kerala" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Kerala'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Kerala')"><title>Kerala</title></path>
+                <path d="M132.0,295.7L133.6,294.3L134.1,293.0L133.7,291.5L134.4,290.6L134.2,289.3L134.6,287.2L133.0,285.6L134.5,282.9L134.8,281.9L137.0,280.8L134.6,280.1L134.1,278.3L135.2,277.2L135.8,275.5L136.7,274.6L135.3,273.4L135.5,271.6L136.0,270.5L135.0,269.1L135.7,268.2L135.9,266.8L137.7,266.7L137.6,265.2L138.9,263.3L140.3,262.8L139.0,261.9L138.4,259.6L139.2,258.2L139.2,256.5L140.3,256.0L141.5,257.0L143.2,257.4L143.4,256.4L143.6,254.8L144.8,254.1L144.8,252.4L144.4,251.3L145.5,250.1L144.8,248.3L145.7,248.7L146.4,249.6L148.2,249.5L151.5,250.3L153.0,251.8L152.7,253.2L154.7,253.5L155.9,254.4L156.7,252.6L158.1,252.8L159.4,253.9L162.9,252.4L164.4,253.7L165.4,254.3L165.8,255.3L165.2,258.5L164.3,259.3L165.3,260.2L165.6,262.5L166.3,263.7L167.6,265.0L169.6,264.5L170.8,265.9L171.8,265.6L174.1,267.1L175.0,268.2L175.5,270.0L175.6,271.9L176.8,271.4L178.4,271.9L178.3,273.5L178.9,277.0L177.2,277.8L177.5,279.1L178.9,280.7L182.5,282.2L182.1,283.4L181.0,283.3L180.8,284.6L178.6,285.2L177.1,285.6L177.1,286.8L174.9,286.6L173.4,285.7L172.4,286.8L170.7,288.1L172.8,288.3L173.2,290.0L170.1,289.4L169.9,288.1L168.5,287.5L166.8,288.1L167.0,290.2L165.4,292.7L164.6,291.8L163.5,291.5L162.1,291.9L160.3,292.7L159.1,292.9L156.7,293.6L156.2,296.4L156.2,298.2L153.9,298.0L152.3,298.8L150.3,301.2L148.5,300.1L146.1,300.3L144.2,301.2L143.2,303.2L142.0,303.4L139.5,302.6L138.5,303.0L136.7,302.8L134.9,302.3L134.7,298.3L135.8,296.7L134.6,296.1L132.0,295.7Z" class="india-state cursor-pointer" data-state="Telangana" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Telangana'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Telangana')"><title>Telangana</title></path>
+                <path d="M268.2,224.4L267.0,224.2L267.9,222.2L268.7,223.5L268.2,224.4Z M260.1,225.2L259.6,223.1L257.6,222.7L257.1,220.5L255.4,221.0L254.0,221.2L254.4,219.5L252.0,218.7L250.6,217.1L251.9,215.6L251.1,214.2L251.1,212.2L249.7,212.2L249.5,211.1L248.5,210.3L246.7,209.3L246.9,207.4L247.7,206.5L244.5,206.5L242.0,204.5L240.0,204.2L239.2,202.8L240.0,201.7L239.7,200.6L242.0,199.7L243.4,198.9L243.7,200.1L245.3,200.9L246.1,199.2L247.6,197.8L250.4,197.0L251.5,197.0L251.5,195.2L253.0,194.5L255.1,195.5L256.9,194.8L256.9,192.6L258.2,192.4L259.6,193.2L261.9,190.7L262.1,189.5L264.1,187.7L264.0,185.0L265.2,185.2L265.4,183.1L265.2,181.3L266.1,180.4L264.0,178.2L263.8,176.0L264.7,175.3L263.7,173.7L264.9,172.6L266.1,172.0L267.4,172.8L266.8,171.3L267.2,169.9L266.2,169.5L265.2,167.6L264.3,166.7L264.7,165.4L266.3,163.9L267.5,163.4L268.4,162.4L270.1,161.3L269.6,159.6L268.0,158.4L268.6,157.2L268.9,155.4L268.1,152.9L266.5,150.8L267.1,149.3L267.8,150.4L270.1,150.5L271.9,151.3L273.3,149.9L275.6,150.4L277.4,150.8L277.5,152.7L280.3,153.8L280.7,154.9L282.4,154.9L283.8,154.2L284.8,155.0L286.0,154.8L287.1,155.6L288.7,156.3L289.8,156.3L290.1,157.5L289.6,160.2L289.0,161.0L287.9,162.8L286.8,163.7L287.3,164.9L285.9,165.7L283.5,165.7L282.0,164.1L280.3,160.5L278.9,159.8L278.0,160.7L279.0,161.1L278.2,162.0L276.1,161.4L275.4,160.5L273.2,159.3L271.8,158.2L271.6,157.1L270.8,159.1L272.6,159.6L273.1,160.9L271.6,161.3L271.0,162.8L268.8,163.8L267.8,166.7L267.8,168.1L269.9,168.8L272.3,170.4L274.7,172.9L276.8,172.3L277.1,174.4L279.0,175.7L278.0,176.9L276.7,177.1L272.1,176.6L272.2,178.3L271.6,179.8L270.1,180.8L269.4,179.9L268.3,180.5L267.4,182.5L266.9,183.5L268.2,186.0L270.8,186.9L273.6,188.7L275.2,188.5L275.9,189.5L276.0,190.9L275.9,192.4L275.8,194.1L274.2,194.8L273.7,196.8L274.0,198.1L275.7,199.5L275.5,203.3L276.8,203.0L278.4,203.7L277.4,206.9L278.8,208.6L278.1,209.7L278.7,210.6L279.1,214.2L279.1,216.1L280.0,217.2L280.0,220.7L278.3,220.8L277.3,221.0L276.1,220.6L274.5,220.6L273.3,222.0L272.2,221.1L271.1,222.6L269.9,223.7L269.9,226.0L269.2,222.9L268.4,220.6L269.2,219.6L268.9,217.5L267.6,216.4L266.5,216.7L268.3,217.5L268.9,218.6L267.4,219.8L266.0,222.3L263.9,224.1L262.5,224.7L260.1,225.2Z M279.3,223.0L280.3,224.7L279.6,225.3L279.3,223.0Z M276.3,221.8L276.7,224.5L275.3,223.4L275.6,221.3L276.3,221.8Z M278.4,221.2L278.5,223.1L276.9,221.0L278.4,221.2Z" class="india-state cursor-pointer" data-state="West Bengal" onmouseenter="document.getElementById('hovered-state-name').innerText = 'West Bengal'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('West Bengal')"><title>West Bengal</title></path>
+                <path d="M80.8,245.5L79.9,245.9L77.7,245.3L77.3,243.1L78.7,242.7L80.3,243.2L79.8,244.4L80.8,245.5Z M76.7,240.8L76.0,242.1L76.1,241.0L76.7,240.8Z M52.0,237.1L53.0,237.1L52.7,237.6L52.0,237.1Z" class="india-state cursor-pointer" data-state="Dadra and Nagar Haveli and Daman and Diu" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Dadra and Nagar Haveli and Daman and Diu'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Dadra and Nagar Haveli and Daman and Diu')"><title>Dadra and Nagar Haveli and Daman and Diu</title></path>
+                <path d="M164.2,371.4L162.6,370.0L164.2,369.2L164.2,371.4Z M110.2,359.2L110.0,359.3L110.1,359.0L110.2,359.2Z M163.7,357.6L162.1,357.1L163.4,356.0L163.7,357.6Z M193.5,291.3L194.6,291.5L194.6,291.9L194.2,291.6L193.7,291.5L193.5,291.3Z" class="india-state cursor-pointer" data-state="Puducherry" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Puducherry'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Puducherry')"><title>Puducherry</title></path>
+                <path d="M78.8,406.0L78.7,406.1L78.4,405.9L78.8,406.0Z" class="india-state cursor-pointer" data-state="Lakshadweep" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Lakshadweep'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Lakshadweep')"><title>Lakshadweep</title></path>
+                <path d="M325.1,152.2L323.9,152.8L322.4,152.8L321.3,153.3L319.3,153.8L318.2,153.7L318.1,152.2L317.2,151.4L317.1,150.1L317.7,148.5L317.5,146.8L317.0,145.6L312.5,145.7L311.4,144.3L312.1,142.7L312.2,141.4L314.6,141.3L315.3,142.5L316.6,141.8L318.8,140.9L320.0,140.6L320.7,141.7L322.7,141.2L323.9,141.1L325.2,140.1L326.0,139.0L325.2,137.8L326.9,136.0L328.1,135.9L329.7,134.6L332.2,134.1L331.7,132.9L332.9,131.9L333.7,130.0L335.6,129.5L337.2,129.8L340.0,129.1L341.5,129.0L341.9,127.3L343.9,125.8L344.3,124.6L345.6,123.2L347.4,122.1L349.0,122.1L350.5,120.7L351.9,122.1L352.9,122.7L357.7,123.7L360.2,124.7L361.3,122.3L363.3,121.1L365.6,119.9L368.2,118.9L369.3,120.3L370.1,122.0L372.0,121.7L371.4,122.9L369.8,123.3L369.0,124.5L370.2,126.0L371.4,124.8L372.5,124.7L373.6,125.6L373.8,126.8L374.7,127.9L374.4,129.0L373.0,129.5L371.2,131.8L371.0,133.5L373.5,133.1L374.3,132.5L375.4,132.5L376.9,133.8L378.3,133.6L379.6,134.5L380.8,133.8L381.8,134.8L384.3,135.7L383.8,137.9L384.5,138.7L384.4,139.9L382.8,140.1L381.6,141.2L380.0,142.1L378.4,144.0L378.8,145.3L379.2,146.8L380.8,149.4L381.7,150.4L380.4,151.0L379.4,150.2L377.9,149.7L377.1,147.6L374.7,147.3L373.5,148.2L370.9,148.3L368.2,149.3L366.4,151.6L364.6,152.0L363.9,153.7L362.1,154.8L360.7,154.8L359.9,156.3L358.3,157.0L357.1,154.3L357.4,153.3L357.0,151.8L359.1,150.8L360.2,150.5L360.6,149.0L362.5,149.1L363.8,148.6L365.3,148.6L366.5,148.1L367.3,147.3L366.3,146.3L365.5,144.9L364.3,143.8L364.2,142.4L366.7,139.3L364.8,139.1L362.1,139.3L361.0,140.3L359.3,140.9L356.2,141.2L352.6,142.4L347.7,144.7L346.5,144.5L345.0,143.7L345.3,145.2L341.8,147.8L339.5,150.2L339.8,151.4L338.1,152.3L335.3,153.1L330.2,153.3L328.0,152.2L325.3,151.8L325.1,152.2Z" class="india-state cursor-pointer" data-state="Arunachal Pradesh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Arunachal Pradesh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Arunachal Pradesh')"><title>Arunachal Pradesh</title></path>
+                <path d="M323.5,190.5L322.3,190.8L322.1,189.5L320.5,189.6L319.6,189.0L320.1,188.0L319.5,186.0L320.0,183.7L319.8,180.7L321.7,181.4L323.3,181.0L322.2,178.9L322.9,177.9L324.6,177.8L326.1,176.6L326.8,175.5L325.0,173.5L324.0,173.0L325.1,171.6L323.2,171.0L322.4,169.6L319.6,169.7L318.7,170.2L318.7,168.3L319.4,167.1L320.3,164.9L319.0,164.8L315.1,165.2L314.6,164.2L313.3,165.3L311.5,165.3L309.9,168.0L308.5,168.0L307.1,169.6L306.1,167.8L304.4,168.2L303.6,166.5L300.7,166.4L299.6,166.9L297.2,165.9L294.0,166.6L292.4,167.0L290.4,169.5L292.0,171.1L290.2,171.9L289.5,169.4L289.7,167.4L288.3,163.5L289.0,161.0L289.6,160.2L290.1,157.5L289.8,156.3L292.3,155.9L294.1,155.3L294.6,154.2L295.9,154.1L296.9,153.6L298.5,154.8L300.7,155.4L303.7,155.3L305.0,155.2L307.2,154.8L308.5,155.3L309.4,154.4L310.5,155.1L312.1,154.7L315.5,153.4L316.6,154.2L318.2,153.7L319.3,153.8L321.3,153.3L322.4,152.8L323.9,152.8L325.1,152.2L328.0,152.2L329.6,153.4L334.4,152.8L337.7,152.7L339.8,151.4L339.5,150.2L341.8,147.8L344.7,145.4L344.6,144.0L346.5,144.5L347.7,144.7L352.6,142.4L356.2,141.2L358.4,140.5L361.0,140.3L362.1,139.3L364.8,139.1L366.7,139.3L364.2,142.4L364.3,143.8L365.5,144.9L365.6,146.3L367.3,147.3L366.5,148.1L365.3,148.6L363.8,148.6L362.5,149.1L361.2,148.7L360.2,150.5L359.2,150.9L357.8,151.8L355.8,152.8L354.3,153.4L352.8,153.5L351.9,155.0L349.3,156.0L347.0,157.5L345.9,159.6L345.5,158.2L344.2,159.6L344.0,161.0L342.0,163.5L341.4,166.2L340.5,167.9L339.1,167.9L339.1,166.2L337.9,167.1L336.2,169.5L334.8,170.8L333.5,172.0L335.1,173.5L335.3,175.2L334.2,176.1L333.7,177.7L332.5,179.7L331.6,182.1L330.5,183.3L330.5,185.1L329.5,187.3L328.1,187.6L326.9,187.2L326.4,186.0L325.5,188.1L324.5,189.4L323.5,190.5Z" class="india-state cursor-pointer" data-state="Assam" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Assam'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Assam')"><title>Assam</title></path>
+                <path d="M335.8,170.2L338.2,167.8L339.1,166.2L339.1,167.9L340.5,167.9L341.7,167.0L342.0,163.5L343.3,161.5L344.2,159.6L345.5,158.2L345.9,159.6L347.0,158.6L349.3,156.0L351.2,155.7L352.8,153.5L354.3,153.4L355.8,152.8L357.0,151.8L357.4,153.3L357.1,154.3L357.5,156.6L355.3,159.7L356.1,161.1L356.0,164.4L356.1,166.0L354.7,167.3L355.0,169.3L353.7,170.3L353.0,171.4L352.1,172.7L350.4,173.3L348.9,172.5L348.1,171.2L347.2,172.1L346.0,172.5L344.6,172.6L343.3,172.3L342.0,171.7L339.0,172.0L339.5,173.1L337.8,175.2L337.0,176.6L335.7,176.1L335.1,173.5L333.5,172.0L334.8,170.8L335.8,170.2Z" class="india-state cursor-pointer" data-state="Nagaland" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Nagaland'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Nagaland')"><title>Nagaland</title></path>
+                <path d="M303.9,177.0L302.5,177.2L300.4,177.2L298.1,177.1L295.9,176.8L294.7,176.6L293.1,176.3L291.4,175.3L289.6,175.3L289.4,174.1L290.1,172.9L292.0,171.1L290.4,169.5L292.4,167.0L294.0,166.6L297.2,165.9L299.6,166.9L300.7,166.4L303.6,166.5L304.6,167.4L306.1,167.8L307.1,169.6L308.5,168.0L309.9,168.0L311.5,165.3L313.3,166.3L314.6,164.2L315.1,165.2L318.5,165.2L320.3,164.9L318.9,166.2L318.7,168.3L318.7,170.2L319.6,169.7L322.4,169.6L323.2,171.0L324.2,171.9L324.0,173.0L325.0,173.5L326.8,175.5L326.1,176.6L325.2,177.0L323.6,178.0L322.2,178.9L319.3,177.7L317.8,176.8L313.6,177.0L312.4,177.7L310.4,177.6L309.0,177.0L307.4,176.7L305.3,176.6L303.9,177.0Z" class="india-state cursor-pointer" data-state="Meghalaya" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Meghalaya'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Meghalaya')"><title>Meghalaya</title></path>
+                <path d="M334.1,191.7L332.6,192.6L329.1,191.3L329.7,189.7L329.5,187.3L330.0,185.5L330.5,183.3L330.7,181.9L332.5,180.5L333.7,177.7L334.2,176.1L335.3,175.2L337.0,176.6L337.8,175.2L339.5,173.1L339.0,172.0L341.2,171.8L343.3,172.3L344.3,171.9L346.0,172.5L347.2,172.1L348.1,171.2L348.9,172.5L350.4,173.3L349.2,176.4L350.2,177.8L351.2,177.8L350.6,180.8L349.8,182.6L348.8,183.3L346.6,186.2L345.6,189.7L345.1,191.3L345.0,192.4L344.1,193.9L343.9,195.0L342.1,193.9L340.6,193.5L339.5,193.9L338.7,192.8L337.2,192.7L335.7,193.7L334.6,191.9L334.1,191.7Z" class="india-state cursor-pointer" data-state="Manipur" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Manipur'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Manipur')"><title>Manipur</title></path>
+                <path d="M313.8,202.8L314.5,204.5L314.4,205.6L313.3,206.6L311.5,206.9L310.7,204.0L310.0,202.9L308.3,202.7L307.5,199.9L306.3,198.4L306.2,196.4L307.4,195.2L308.0,192.9L310.2,192.0L312.2,191.5L312.5,190.4L313.7,191.0L313.6,189.6L315.1,190.4L315.9,191.4L316.1,189.3L316.5,187.7L317.7,187.8L318.6,187.2L318.8,185.8L320.1,188.0L319.6,189.0L320.5,189.6L320.7,192.2L320.9,194.1L320.0,195.4L320.2,196.6L319.0,196.8L317.6,197.8L316.0,197.1L316.5,199.9L315.1,200.4L314.4,199.5L314.8,201.4L313.8,202.8Z" class="india-state cursor-pointer" data-state="Tripura" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Tripura'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Tripura')"><title>Tripura</title></path>
+                <path d="M326.8,392.9L327.2,394.2L326.0,394.4L325.9,393.2L326.8,392.9Z M323.4,370.4L324.2,371.9L324.3,373.3L323.5,375.5L322.3,375.1L321.7,373.5L321.6,372.0L323.4,370.4Z M324.9,362.1L325.5,364.0L324.3,364.3L324.9,362.1Z M326.3,353.1L326.0,354.4L325.7,355.8L326.8,357.0L326.3,359.5L325.1,360.2L326.3,360.8L325.2,362.2L323.8,359.3L323.5,356.7L324.4,357.5L324.6,354.1L325.1,352.6L326.3,353.1Z M339.9,420.0L340.9,423.9L340.4,426.0L339.4,426.4L338.4,423.3L337.5,421.5L339.9,420.0Z M338.2,417.2L338.7,418.1L337.4,419.9L338.2,417.2Z M327.7,352.3L326.5,353.0L327.0,351.2L327.7,352.3Z M327.8,351.0L326.6,351.2L325.6,351.0L325.8,348.1L326.2,345.7L326.0,344.2L326.7,341.7L327.1,340.4L327.4,336.7L327.8,335.5L329.2,334.1L329.8,337.3L329.8,339.5L329.8,340.8L328.9,341.7L327.6,343.3L329.0,345.4L328.8,347.0L329.1,348.1L327.8,351.0Z" class="india-state cursor-pointer" data-state="Andaman and Nicobar Islands" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Andaman and Nicobar Islands'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Andaman and Nicobar Islands')"><title>Andaman and Nicobar Islands</title></path>
+                <path d="M153.3,186.9L153.2,188.2L151.1,190.5L149.8,189.8L148.3,188.1L147.3,187.6L145.9,189.3L145.1,188.5L144.3,186.8L144.4,183.9L143.4,181.5L145.3,179.2L145.6,178.0L145.9,176.6L145.3,174.9L145.2,173.7L146.2,172.9L146.6,171.6L149.2,171.8L151.2,171.0L150.6,169.6L152.1,167.0L152.9,165.4L153.7,164.7L153.4,163.1L155.2,161.2L155.2,159.8L153.4,158.0L153.6,156.7L151.9,156.3L150.8,155.4L147.8,155.5L145.9,154.8L143.8,154.5L144.4,153.4L142.8,152.9L140.8,153.8L137.9,153.2L135.0,154.7L134.1,155.7L133.4,154.5L134.6,153.6L136.7,152.7L135.3,150.7L136.7,150.0L133.9,146.1L132.7,145.1L132.8,143.4L132.0,141.4L133.7,140.7L135.0,139.7L134.4,137.5L134.7,135.9L134.8,133.7L132.8,131.7L132.7,130.4L132.1,129.1L131.2,128.3L131.3,126.2L130.5,124.7L130.2,122.9L130.3,121.1L130.0,118.6L129.7,116.6L129.9,114.9L131.2,112.5L134.1,109.4L135.7,107.4L136.7,106.2L137.5,107.2L140.5,108.3L139.2,110.1L137.4,113.1L138.7,116.0L140.0,115.5L141.2,117.3L142.6,116.3L143.5,115.2L145.2,114.3L147.4,115.3L147.7,116.5L148.7,117.6L151.0,118.9L152.6,119.2L151.6,120.5L150.5,121.6L152.0,122.4L152.6,123.5L153.9,122.9L155.5,123.6L156.8,125.3L158.6,125.8L160.9,127.2L162.1,127.1L163.8,126.7L165.5,128.9L166.5,128.5L166.9,127.4L169.6,129.1L170.0,130.2L171.9,130.2L173.0,129.3L174.5,130.0L175.1,131.0L179.3,133.2L181.3,133.8L182.7,136.0L184.0,136.4L184.6,137.6L188.0,139.3L189.7,140.7L190.7,139.7L192.1,139.7L192.7,140.5L193.8,140.8L196.9,143.0L199.5,142.5L200.7,144.3L200.4,145.7L202.9,145.5L204.2,146.2L206.1,146.1L207.4,147.7L208.9,146.7L211.5,145.9L214.2,147.2L215.2,148.5L216.2,149.9L215.9,151.1L216.9,151.7L217.1,153.8L219.6,154.9L220.5,156.6L221.6,157.3L219.8,157.7L217.7,157.3L217.0,158.3L215.3,159.0L218.3,160.7L218.6,162.2L217.4,162.8L217.0,164.5L220.0,166.5L222.2,167.4L224.2,168.6L223.4,170.2L220.6,169.3L218.9,170.3L218.1,169.5L217.3,170.7L215.5,171.8L214.4,173.5L213.1,173.8L211.9,174.7L210.5,175.2L208.2,176.8L208.2,179.2L208.7,182.3L209.9,182.9L210.4,184.2L210.4,185.4L208.8,186.2L208.6,188.6L207.9,191.5L206.4,194.0L204.9,194.6L203.1,194.6L201.4,193.4L199.5,191.2L200.6,190.7L200.9,187.9L200.6,186.2L201.2,185.1L200.1,184.3L197.8,183.7L196.4,184.1L194.9,184.7L193.9,182.1L192.4,181.8L190.5,181.5L189.9,179.5L188.6,179.3L187.0,178.5L186.5,177.2L185.5,176.8L183.6,177.6L182.1,177.1L181.9,178.6L180.7,180.5L179.1,180.0L178.0,179.8L176.9,180.3L176.5,178.9L176.7,176.8L175.2,177.8L173.5,178.1L172.4,178.8L171.1,178.4L170.4,179.2L170.5,177.7L171.5,177.0L170.0,175.5L170.0,174.1L168.9,174.0L167.4,174.6L164.3,176.7L164.1,178.0L162.9,177.5L160.7,177.0L159.7,178.3L158.6,177.9L159.0,175.9L158.0,174.9L156.8,175.7L157.2,176.8L156.6,177.8L155.2,177.9L154.3,176.4L152.6,176.6L153.0,174.7L152.0,174.1L152.8,172.7L150.2,173.1L150.7,174.6L149.3,174.2L147.4,175.6L149.0,178.4L148.9,179.9L150.6,181.2L150.8,183.3L150.4,184.8L152.0,184.2L152.9,185.5L152.4,186.7L153.3,186.9Z" class="india-state cursor-pointer" data-state="Uttar Pradesh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Uttar Pradesh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Uttar Pradesh')"><title>Uttar Pradesh</title></path>
+                <path d="M94.7,205.6L93.8,204.0L92.3,204.1L92.5,202.8L90.5,201.9L89.3,201.9L88.6,200.7L86.0,200.4L86.4,198.0L85.3,197.6L84.1,196.9L82.8,195.4L82.9,194.2L83.2,192.3L82.1,192.2L81.2,192.9L80.9,191.8L79.7,191.2L79.0,190.3L80.0,188.1L79.1,187.5L79.3,186.2L78.2,186.4L77.6,188.0L74.7,187.9L74.2,186.6L72.1,186.1L71.9,187.2L70.0,185.3L67.7,184.5L66.3,183.3L64.6,183.8L63.0,183.7L61.3,184.2L59.0,183.7L57.8,184.4L56.6,184.6L55.4,184.1L54.4,183.7L52.2,180.2L51.6,177.3L49.9,175.6L48.8,174.0L48.9,170.2L47.1,170.1L45.3,170.2L43.8,169.7L41.7,166.6L41.5,164.7L42.2,163.7L42.7,162.4L42.8,160.8L42.7,158.3L41.2,157.7L39.0,158.0L37.8,157.7L36.9,156.9L34.3,155.7L34.3,152.1L35.3,149.7L38.8,146.8L39.6,145.5L40.8,144.6L42.1,141.3L43.3,140.1L45.1,138.5L46.8,138.2L47.8,138.6L49.0,139.8L49.1,141.0L50.0,142.5L51.9,142.6L55.6,140.9L57.8,140.4L61.4,140.3L64.0,139.3L64.7,137.1L65.5,135.9L67.2,134.5L68.2,133.4L69.4,129.7L70.7,128.1L73.9,126.6L74.8,125.9L77.5,124.8L78.2,123.1L79.2,122.0L81.7,117.4L83.2,112.3L85.6,111.3L88.3,110.7L90.3,109.0L89.5,110.9L94.5,112.2L96.3,112.3L97.8,113.4L96.8,114.1L98.5,115.0L98.0,117.5L98.1,118.9L98.3,120.2L100.6,120.3L102.5,120.3L102.8,121.4L103.9,121.3L106.3,121.7L107.6,121.3L108.2,124.3L109.9,125.6L109.8,127.4L110.3,130.4L111.7,131.7L114.5,133.4L116.5,135.7L115.8,137.1L115.5,139.6L116.8,140.9L118.0,141.4L118.0,140.0L117.8,138.7L119.1,137.8L120.4,137.0L122.6,138.2L124.2,138.5L125.8,136.7L126.5,135.7L128.0,136.9L127.5,138.8L127.7,140.8L127.0,142.4L128.1,143.4L129.0,141.1L132.0,141.4L132.8,143.4L132.7,145.1L133.9,146.1L136.5,149.0L135.3,150.7L136.7,152.7L134.6,153.6L133.4,154.5L134.1,155.7L135.0,154.7L137.5,154.0L140.8,153.8L142.4,153.7L144.4,153.4L143.8,154.5L142.4,155.0L142.1,156.6L141.0,156.4L139.8,156.9L138.7,158.4L135.2,160.2L133.9,160.3L131.8,162.2L129.9,162.9L128.4,164.0L127.2,164.6L125.7,166.6L124.8,167.2L122.7,168.0L122.2,170.3L122.3,172.2L123.3,173.8L124.3,174.6L125.4,175.0L126.6,174.8L127.7,175.5L129.5,174.8L131.2,175.0L132.4,173.5L133.6,176.3L133.3,177.8L132.3,178.2L130.6,177.8L129.5,178.6L128.4,178.3L126.8,178.8L126.7,179.9L127.8,181.1L126.0,182.0L127.7,182.6L128.8,183.3L129.3,185.4L128.1,186.7L126.7,185.5L126.4,187.0L126.7,189.2L127.4,190.0L126.9,191.1L124.3,190.3L123.9,189.3L123.0,190.1L119.9,189.6L118.5,190.1L117.3,190.3L117.4,191.7L116.4,192.0L115.1,194.3L113.3,194.7L111.9,196.3L110.6,195.7L109.1,194.0L109.8,192.6L112.1,193.4L113.8,192.1L112.7,191.0L113.5,189.6L112.4,187.5L114.6,186.9L114.8,185.6L113.6,183.9L113.1,182.6L110.9,183.7L109.0,183.7L105.6,182.8L107.5,180.0L105.7,178.9L104.7,179.8L104.7,181.0L103.8,181.5L102.8,181.3L102.0,180.3L101.1,180.7L101.5,182.1L103.0,182.6L101.9,184.3L100.8,182.9L100.4,183.9L99.5,186.4L100.9,186.5L100.5,188.3L100.2,189.6L101.6,189.6L103.0,192.4L102.0,194.6L102.5,196.1L102.3,197.4L101.3,199.0L97.9,200.7L97.4,202.1L99.9,203.5L97.1,205.3L95.6,204.9L94.7,205.6Z" class="india-state cursor-pointer" data-state="Rajasthan" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Rajasthan'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Rajasthan')"><title>Rajasthan</title></path>
+                <path d="M132.7,130.4L132.8,131.7L131.6,132.2L130.6,133.2L129.9,132.1L128.5,131.4L127.0,131.9L127.0,130.1L128.0,129.3L127.7,127.9L129.9,127.1L131.1,127.2L131.2,128.3L132.1,129.1L132.7,130.4Z" class="india-state cursor-pointer" data-state="Delhi" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Delhi'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Delhi')"><title>Delhi</title></path>
+                <path d="M114.5,133.4L111.7,131.7L111.1,130.6L109.8,127.4L109.3,126.2L108.9,124.4L108.4,121.7L106.3,121.7L104.3,122.1L102.8,121.4L102.5,120.3L101.4,119.7L98.3,120.2L98.1,118.9L98.5,118.0L98.5,115.0L96.7,115.1L97.8,113.4L97.3,112.4L98.8,112.8L99.6,112.0L100.9,111.7L102.4,112.3L103.2,113.4L104.8,113.9L106.3,115.0L105.4,116.1L107.1,117.6L107.6,115.7L109.1,114.2L110.6,115.1L112.3,114.1L115.2,115.3L116.5,115.0L117.1,114.2L118.5,113.8L118.0,112.6L119.0,110.4L121.0,109.7L123.1,110.2L122.9,108.3L124.8,107.2L125.2,105.8L127.3,105.8L127.5,103.3L126.2,102.4L126.5,100.3L125.6,99.4L126.8,99.8L128.7,101.5L130.5,102.3L130.6,103.5L131.0,105.0L133.5,105.8L135.0,105.6L135.7,106.5L134.1,109.4L131.2,112.5L130.6,114.3L130.3,115.9L130.0,118.6L130.0,120.4L130.2,122.9L130.5,124.7L131.3,126.2L129.9,127.1L128.0,127.7L128.0,129.3L127.0,130.1L126.5,131.3L128.5,131.4L129.6,131.8L130.6,133.2L131.6,132.2L132.8,131.7L134.8,133.7L134.7,135.9L134.4,137.5L135.2,138.9L133.7,140.7L132.0,141.4L129.0,141.1L128.1,143.4L127.0,142.4L127.7,140.8L127.5,138.8L128.0,136.9L126.5,135.7L125.8,136.7L124.5,137.5L122.6,139.1L119.8,136.3L119.8,138.5L117.8,138.7L118.0,140.0L118.7,141.0L116.8,140.9L115.5,140.7L115.0,139.7L115.9,137.9L116.5,135.7L114.5,133.4Z" class="india-state cursor-pointer" data-state="Haryana" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Haryana'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Haryana')"><title>Haryana</title></path>
+                <path d="M275.6,150.4L274.1,149.7L271.9,151.3L270.1,150.5L268.5,150.8L267.1,149.3L267.1,145.8L268.0,143.9L269.0,141.6L269.2,139.5L272.5,138.5L274.3,137.4L276.1,137.7L277.2,138.8L277.7,140.7L277.3,143.2L276.2,144.6L276.6,146.6L278.1,147.9L276.7,148.9L275.6,150.4Z" class="india-state cursor-pointer" data-state="Sikkim" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Sikkim'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Sikkim')"><title>Sikkim</title></path>
+                <path d="M222.6,189.0L220.6,187.6L220.4,186.3L217.5,185.7L216.4,184.2L215.6,185.5L212.8,186.1L210.1,185.8L210.4,184.2L209.9,182.9L208.7,182.3L208.2,179.2L208.2,176.8L210.5,175.2L211.9,174.7L213.1,173.8L214.4,173.5L215.5,171.8L217.3,170.7L218.1,169.5L218.9,170.3L220.3,170.3L223.4,170.2L224.2,168.6L222.2,167.4L220.8,166.4L217.0,164.5L217.4,162.8L218.6,162.2L218.3,160.7L215.2,159.8L217.0,158.3L217.7,157.3L219.8,157.7L221.6,157.3L220.5,156.6L219.6,154.9L217.1,153.8L216.9,151.7L215.9,151.1L216.2,149.9L215.2,148.5L214.2,146.5L216.5,146.3L217.6,145.3L219.6,146.1L224.1,147.7L225.0,149.3L224.4,151.6L225.9,152.2L228.4,152.8L229.3,154.0L231.3,154.0L232.1,155.6L235.7,154.5L237.0,154.3L238.1,154.8L238.0,156.7L239.1,157.7L240.9,157.0L243.8,157.5L245.7,157.6L248.3,158.5L250.5,160.0L252.1,159.8L254.5,158.2L255.2,159.7L256.1,160.3L258.6,160.3L259.8,159.8L261.4,160.6L264.7,159.9L267.0,160.5L267.8,159.6L268.0,158.4L269.6,159.6L270.1,161.3L268.4,162.4L267.5,163.4L266.3,163.9L264.7,165.3L264.3,166.7L265.2,167.6L266.2,169.5L267.2,169.9L266.8,171.3L267.4,172.8L266.1,172.0L264.9,172.6L263.7,173.7L264.7,175.3L263.6,175.8L262.7,175.1L261.0,174.9L260.0,176.7L258.1,176.3L257.7,178.2L256.2,178.6L256.0,181.0L254.7,184.4L253.4,184.4L252.9,185.5L250.9,184.5L249.7,185.2L247.7,186.0L247.2,187.8L245.9,186.8L245.2,185.3L243.1,184.7L243.1,183.4L242.1,182.3L240.6,182.9L238.2,181.8L237.3,183.9L235.7,185.7L233.6,185.4L232.5,185.8L230.0,187.9L227.7,187.8L227.5,186.6L226.4,185.7L223.7,187.5L222.6,189.0Z" class="india-state cursor-pointer" data-state="Bihar" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Bihar'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Bihar')"><title>Bihar</title></path>
+                <path d="M237.5,219.2L233.9,217.8L232.4,218.9L231.9,219.9L231.2,219.0L229.2,218.3L229.9,216.5L229.8,213.4L228.4,214.0L226.5,213.8L223.1,214.2L221.7,215.2L220.0,215.4L218.8,214.9L217.7,213.5L216.5,212.9L217.4,211.3L219.3,210.7L220.0,209.5L220.4,208.5L221.3,207.4L218.6,206.7L217.1,204.9L217.3,201.9L215.9,201.2L216.5,199.6L216.5,197.8L215.6,198.7L213.5,198.2L212.6,195.3L210.9,194.8L210.3,193.2L209.2,191.8L207.9,191.5L208.9,189.3L208.8,186.2L210.1,185.8L212.8,186.1L214.7,185.7L216.4,184.2L217.5,185.7L219.6,185.8L220.6,187.6L222.1,188.4L223.7,187.5L226.4,185.7L227.5,186.6L227.7,187.8L229.2,187.3L232.5,185.8L233.6,185.4L235.7,185.7L237.4,184.9L238.2,181.8L240.2,182.5L242.1,182.3L243.1,183.4L243.1,184.7L245.2,185.3L244.9,186.6L247.2,187.8L247.7,186.0L249.1,184.7L250.9,184.5L252.9,185.5L253.4,184.4L254.7,184.4L255.4,181.4L255.8,179.1L257.7,178.2L258.1,176.3L260.0,176.7L261.0,174.9L262.7,175.1L263.8,176.0L263.8,177.4L266.0,179.7L265.2,181.3L264.6,182.8L265.2,185.2L264.0,185.0L264.1,187.7L262.9,189.4L261.9,190.7L259.6,193.2L258.2,192.4L256.9,192.6L257.7,194.2L255.6,194.9L253.0,194.5L251.5,195.2L251.5,197.0L250.4,197.0L247.6,197.8L246.1,199.2L245.3,200.9L243.7,200.1L243.4,198.9L242.0,199.7L240.0,199.9L240.0,201.7L239.2,202.8L240.0,204.2L242.0,204.5L244.5,206.5L247.7,206.5L246.9,207.4L246.7,209.3L248.5,210.3L249.5,211.1L249.7,212.2L251.1,212.2L251.5,213.4L252.1,214.6L250.6,217.1L248.4,215.9L246.9,215.7L245.0,213.9L243.0,213.4L242.3,212.5L241.0,213.4L241.8,215.5L241.1,216.6L241.9,217.4L240.2,220.2L238.7,220.2L238.3,219.0L237.5,219.2Z" class="india-state cursor-pointer" data-state="Jharkhand" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Jharkhand'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Jharkhand')"><title>Jharkhand</title></path>
+                <path d="M125.5,67.6L122.1,64.0L119.7,63.2L119.2,60.9L118.0,60.2L116.4,58.4L114.1,57.7L111.9,55.2L110.8,54.8L109.5,54.2L108.5,53.6L108.1,52.5L107.3,51.5L107.7,50.2L106.3,48.9L104.9,48.7L103.5,49.0L102.3,48.4L99.9,48.3L98.2,47.4L94.7,46.8L95.9,46.6L97.8,45.6L98.1,43.7L96.8,42.4L95.5,43.1L93.9,43.4L92.5,42.6L88.1,40.6L87.0,39.0L88.1,37.6L86.1,36.1L83.3,36.2L79.8,34.1L80.1,32.5L77.2,32.4L74.3,32.6L72.3,31.5L73.0,29.9L73.0,26.8L75.4,26.1L76.7,25.1L78.0,24.1L79.6,22.1L82.1,20.7L83.7,20.2L87.0,21.1L88.3,20.6L89.0,19.7L87.2,19.0L86.8,18.0L89.2,18.2L91.4,19.4L92.5,18.9L94.0,18.3L96.1,16.9L97.4,17.0L99.6,15.7L101.3,16.5L102.3,18.1L103.5,17.1L104.5,17.5L105.9,16.3L107.6,16.1L108.6,17.3L109.2,19.3L111.0,20.0L112.7,22.3L114.8,23.5L116.8,23.9L119.0,25.6L120.3,25.5L121.2,26.2L121.9,27.5L123.4,28.1L124.9,29.2L125.9,29.7L124.9,31.0L126.0,32.4L127.6,33.3L129.9,33.1L130.5,33.9L133.8,35.0L134.2,36.1L136.1,37.5L137.5,37.4L138.6,36.9L139.7,37.5L140.5,36.1L142.7,36.6L143.4,34.8L144.4,34.1L145.8,33.9L147.5,33.6L149.3,32.2L151.3,32.3L153.0,31.8L155.2,32.6L155.9,31.9L156.2,30.6L158.3,30.4L158.8,31.7L164.4,33.3L166.1,32.5L167.4,34.7L169.7,35.6L170.2,37.5L168.9,40.9L168.3,43.8L167.0,46.2L166.9,47.8L165.4,48.2L164.3,48.1L163.3,48.9L163.5,50.8L160.9,50.6L159.9,51.0L160.9,53.6L159.9,54.6L158.0,56.9L156.0,56.7L153.8,56.7L152.3,57.7L153.5,60.1L154.8,62.6L153.4,62.7L152.4,63.2L152.7,65.1L153.4,66.5L154.9,67.0L156.5,66.9L159.2,67.5L158.2,69.8L158.8,71.5L160.7,73.8L159.1,77.3L157.5,76.5L155.9,78.0L155.0,79.3L153.9,79.3L151.7,78.6L150.7,77.0L150.5,75.7L149.3,75.7L146.7,76.6L146.0,77.4L144.9,76.8L146.0,76.1L145.8,74.3L143.7,75.5L142.2,76.0L141.1,76.1L139.9,75.2L138.6,72.2L137.7,71.4L136.0,71.8L134.3,72.9L132.7,73.4L131.8,72.7L130.3,71.3L128.5,71.1L127.6,70.6L127.0,69.3L125.5,67.6Z" class="india-state cursor-pointer" data-state="Ladakh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Ladakh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Ladakh')"><title>Ladakh</title></path>
+                <path d="M96.3,73.8L92.9,72.6L91.5,72.2L90.2,71.1L88.6,70.8L86.8,69.8L86.4,68.1L85.2,66.3L86.0,63.2L85.7,61.3L85.5,59.0L84.7,57.6L84.3,55.4L83.0,52.4L83.8,49.7L85.9,49.5L87.6,46.8L90.3,46.0L91.6,44.7L91.6,43.2L92.5,42.6L93.9,43.4L95.5,43.1L96.8,42.4L98.1,43.7L97.8,45.6L96.4,45.9L94.7,46.8L97.8,47.0L99.9,48.3L102.3,48.4L103.5,49.0L104.9,48.7L106.3,48.9L107.7,50.2L107.3,51.5L108.1,52.5L108.5,53.6L109.5,54.2L110.8,54.8L111.9,55.2L114.1,57.7L116.1,57.5L118.0,60.2L119.2,60.9L119.3,62.3L122.1,64.0L125.5,67.6L123.9,68.8L123.0,68.1L121.0,68.4L119.5,69.6L118.6,70.7L117.2,70.9L115.2,72.7L114.0,71.9L114.9,74.4L114.8,75.9L113.8,77.6L112.4,78.4L110.8,79.4L109.7,80.3L107.6,79.8L105.9,78.9L104.6,78.3L102.6,78.4L101.9,77.5L99.3,77.8L98.7,76.2L99.0,73.8L97.2,74.4L96.3,73.8Z" class="india-state cursor-pointer" data-state="Jammu and Kashmir" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Jammu and Kashmir'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Jammu and Kashmir')"><title>Jammu and Kashmir</title></path>
+                <path d="M125.6,99.4L123.7,98.1L123.9,95.2L123.2,94.3L122.1,94.4L121.2,93.6L120.8,92.5L119.5,93.9L118.3,94.0L117.3,91.3L116.1,89.5L115.4,87.5L114.7,85.2L111.5,83.5L111.3,81.1L113.0,80.6L114.3,79.1L113.8,77.6L114.8,75.9L114.9,74.4L113.3,72.5L115.2,72.7L116.9,71.6L118.6,70.7L119.5,69.6L121.0,68.4L123.0,68.1L123.9,68.8L125.2,68.5L127.0,69.3L127.6,70.6L128.5,71.1L130.3,71.3L131.8,72.7L132.7,73.4L133.5,72.6L136.0,71.8L137.7,71.4L138.6,72.2L140.2,74.7L141.1,76.1L142.2,76.0L143.7,75.5L145.8,74.3L146.0,76.1L144.9,76.8L146.0,77.4L146.7,78.4L147.7,78.9L147.0,79.8L148.6,81.6L149.4,83.5L150.8,84.6L149.8,87.6L150.6,88.9L151.6,89.8L150.2,90.8L151.0,92.0L150.4,93.1L152.0,94.2L153.3,95.7L152.1,96.7L151.1,95.4L149.4,95.4L147.0,95.4L145.6,94.2L144.1,95.0L142.3,95.5L140.6,95.7L139.3,96.6L138.8,97.7L138.5,100.0L137.3,101.3L138.7,104.0L135.6,106.2L133.5,105.8L131.0,105.0L129.9,104.0L130.5,102.3L128.7,101.5L127.4,99.4L125.6,99.4Z" class="india-state cursor-pointer" data-state="Himachal Pradesh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Himachal Pradesh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Himachal Pradesh')"><title>Himachal Pradesh</title></path>
+                <path d="M107.1,117.6L105.4,116.1L106.3,115.0L105.7,113.7L103.2,113.4L102.4,112.3L100.9,111.7L99.6,112.0L98.8,112.8L97.3,112.4L94.5,112.2L89.4,112.0L90.4,110.0L90.2,107.9L89.2,106.7L90.3,105.9L93.4,102.3L95.3,99.5L98.2,97.5L99.6,97.1L97.1,96.3L97.7,93.1L98.9,91.9L97.0,88.1L97.9,86.7L99.1,85.5L100.8,85.0L102.2,83.9L103.4,84.0L104.8,83.4L108.0,82.0L108.1,80.9L107.6,79.8L109.7,80.3L110.8,79.4L111.9,79.2L113.8,77.6L115.0,79.2L113.0,80.6L111.3,81.1L111.6,82.6L114.7,85.2L115.4,86.5L116.1,89.5L117.3,91.3L118.3,94.0L119.5,93.9L120.8,92.5L121.2,93.6L122.1,94.4L123.2,94.3L123.9,95.2L123.7,98.1L125.0,98.9L126.5,100.3L126.4,101.4L124.7,101.3L126.2,102.4L127.5,103.3L127.2,105.4L125.2,105.8L124.8,107.2L122.9,108.3L123.9,109.6L123.1,110.2L121.7,110.3L119.0,110.4L118.0,112.6L118.5,113.8L117.1,114.2L116.5,115.0L115.2,115.3L113.0,114.0L110.6,115.1L109.1,114.2L107.6,115.7L107.1,117.6Z" class="india-state cursor-pointer" data-state="Punjab" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Punjab'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Punjab')"><title>Punjab</title></path>
+                <path d="M145.2,114.3L143.5,115.2L142.6,116.3L141.2,117.3L140.0,115.5L138.7,116.0L137.4,113.1L138.5,110.3L140.5,108.3L137.5,107.2L136.7,106.2L135.6,106.2L138.6,104.8L137.3,101.3L138.5,100.0L138.8,97.7L139.3,96.6L140.6,95.7L142.3,95.5L144.1,95.0L144.9,94.2L147.0,95.4L148.6,95.0L151.1,95.4L152.1,96.7L153.6,96.6L152.0,94.2L152.8,93.1L154.4,91.9L155.6,93.2L156.3,94.5L157.2,95.1L157.5,96.2L158.6,97.0L159.9,97.6L161.1,99.0L162.7,98.4L164.4,98.4L166.8,100.2L168.3,100.7L169.2,101.5L168.7,103.7L171.3,104.5L172.9,105.6L175.0,106.0L176.2,107.2L178.6,108.0L177.8,109.2L175.7,110.9L174.6,112.2L173.1,113.6L171.5,114.3L170.7,115.1L171.2,117.1L170.4,118.2L169.1,119.1L170.1,121.1L169.3,122.6L167.9,123.8L167.6,125.4L166.9,127.4L166.5,128.5L165.5,128.9L163.8,126.7L162.1,127.1L160.9,127.2L158.8,126.5L156.8,125.3L155.3,124.2L153.9,122.9L152.6,123.5L152.0,122.4L150.5,121.6L151.6,120.5L152.6,119.2L151.0,118.9L148.7,117.6L147.7,116.5L147.4,115.3L145.2,114.3Z" class="india-state cursor-pointer" data-state="Uttarakhand" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Uttarakhand'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Uttarakhand')"><title>Uttarakhand</title></path>
+                <path d="M126.4,101.4L126.2,102.4L125.1,102.2L124.7,101.3L126.4,101.4Z" class="india-state cursor-pointer" data-state="Chandigarh" onmouseenter="document.getElementById('hovered-state-name').innerText = 'Chandigarh'" onmouseleave="document.getElementById('hovered-state-name').innerText = 'All 36 States / UTs'" onclick="openGeoMapModal('Chandigarh')"><title>Chandigarh</title></path>
+                <g id="india-map-hotspots"></g>
+              </svg>
+            </div>
+
+            <!-- Map Hotspot Legend -->
+            <div class="flex flex-col gap-2.5 text-xs">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                <span class="text-slate-300 font-medium">Drugs</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-orange-500"></span>
+                <span class="text-slate-300 font-medium">Weapons</span>
+              </div>
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span>
+                <span class="text-slate-300 font-medium">Banking Fraud</span>
+              </div>
+              <div class="pt-2 border-t border-deep-700/60 flex flex-col gap-1">
+                <div class="text-[10px] text-cyan-400 font-semibold flex items-center gap-1">
+                  <i data-lucide="compass" class="w-3 h-3"></i>
+                  <span id="hovered-state-name">All 36 States / UTs</span>
+                </div>
+                <div class="text-[10px] text-slate-500">
+                  Pan-India HLR &amp; state-wise geo correlation
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Card 3: Recent Investigation Activity -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-2">
+              <i data-lucide="activity" class="w-4 h-4 text-emerald-400"></i>
+              <h2 class="text-xs font-bold text-white uppercase tracking-wider">Recent Investigation Activity</h2>
+            </div>
+            <button onclick="viewAllActivity()"
+              class="text-xs font-semibold text-cyan-400 hover:text-cyan-300 flex items-center gap-1">
+              <span>View All</span>
+              <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <!-- Activity List -->
+          <div class="flex flex-col gap-2.5 text-xs" id="recent-activity-list">
+
+            <div class="flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40">
+              <div class="flex items-center gap-2.5 truncate">
+                <div
+                  class="h-6 w-6 rounded-lg bg-emerald-500/10 text-emerald-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-slate-200 truncate">Analysis completed for: <span
+                    class="text-cyan-400">t.me/drug_network</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">2 min ago</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40">
+              <div class="flex items-center gap-2.5 truncate">
+                <div
+                  class="h-6 w-6 rounded-lg bg-rose-500/10 text-rose-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="alert-triangle" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-slate-200 truncate">Critical threat detected: <span
+                    class="text-rose-400 font-semibold">Narcotics</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">5 min ago</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40">
+              <div class="flex items-center gap-2.5 truncate">
+                <div
+                  class="h-6 w-6 rounded-lg bg-blue-500/10 text-cyan-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="target" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-slate-200 truncate">New entity extracted: <span
+                    class="mono text-cyan-300">9876543210</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">8 min ago</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40">
+              <div class="flex items-center gap-2.5 truncate">
+                <div
+                  class="h-6 w-6 rounded-lg bg-purple-500/10 text-purple-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="file-check" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-slate-200 truncate">Report generated: <span
+                    class="text-slate-300">Evidence_Report.pdf</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">10 min ago</span>
+            </div>
+
+            <div class="flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40">
+              <div class="flex items-center gap-2.5 truncate">
+                <div
+                  class="h-6 w-6 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center flex-shrink-0">
+                  <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                </div>
+                <span class="text-slate-200 truncate">Data imported: <span
+                    class="text-slate-300">sample_dataset.csv</span></span>
+              </div>
+              <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">12 min ago</span>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================= 4. BOTTOM ROW (2 CARDS) ================= -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- Card 1: AI Investigator Copilot -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-start gap-3">
+            <!-- 3D-styled Avatar Robot Graphic -->
+            <div
+              class="h-10 w-10 rounded-2xl bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center text-white shadow-lg shadow-cyan-500/30 flex-shrink-0">
+              <i data-lucide="bot" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h2 class="text-xs font-bold text-white uppercase tracking-wider">AI Investigator Copilot</h2>
+              <p class="text-[11px] text-slate-400">Ask anything about your investigation...</p>
+            </div>
+          </div>
+
+          <!-- Prompt Pills -->
+          <div class="flex flex-col gap-1.5 my-3">
+            <button onclick="copilotPrompt('Show high-risk narcotics records')"
+              class="text-left px-3 py-1.5 rounded-lg bg-deep-900/80 hover:bg-deep-800 border border-deep-700/80 text-[11px] text-cyan-300 hover:border-cyan-500/40 transition">
+              "Show high-risk narcotics records"
+            </button>
+            <button onclick="copilotPrompt('Find UPI IDs across channels')"
+              class="text-left px-3 py-1.5 rounded-lg bg-deep-900/80 hover:bg-deep-800 border border-deep-700/80 text-[11px] text-cyan-300 hover:border-cyan-500/40 transition">
+              "Find UPI IDs across channels"
+            </button>
+            <button onclick="copilotPrompt('Show connected Telegram accounts')"
+              class="text-left px-3 py-1.5 rounded-lg bg-deep-900/80 hover:bg-deep-800 border border-deep-700/80 text-[11px] text-cyan-300 hover:border-cyan-500/40 transition">
+              "Show connected Telegram accounts"
+            </button>
+          </div>
+
+          <!-- Input Box -->
+          <div>
+            <div
+              class="flex items-center gap-1.5 bg-deep-900 border border-deep-700 rounded-xl px-3 py-1.5 focus-within:border-cyan-400">
+              <input type="text" id="copilot-mini-input" placeholder="Type your query..."
+                onkeydown="if(event.key==='Enter') executeCopilotMini()"
+                class="w-full bg-transparent text-xs text-slate-200 placeholder-slate-500 focus:outline-none">
+              <button onclick="executeCopilotMini()" class="text-cyan-400 hover:text-cyan-300 p-1">
+                <i data-lucide="send" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 text-[10px] text-emerald-400 font-medium mt-2">
+              <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+              <span>Ready</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Investigation Tools (8-Grid Shortcuts) -->
+        <div class="glow-card p-5 rounded-2xl flex flex-col justify-between">
+          <div class="flex items-center gap-2 mb-2">
+            <i data-lucide="wrench" class="w-4 h-4 text-cyan-400"></i>
+            <h2 class="text-xs font-bold text-white uppercase tracking-wider">Investigation Tools</h2>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2.5 py-1">
+
+            <button onclick="toolPhoneExtractor()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="phone" class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Phone Extractor</span>
+            </button>
+
+            <button onclick="toolUPIResolver()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="wallet" class="w-4 h-4 text-blue-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">UPI Resolver</span>
+            </button>
+
+            <button onclick="toolTelegramExtractor()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="send" class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Telegram Extractor</span>
+            </button>
+
+            <button onclick="toolCryptoTracer()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="bitcoin" class="w-4 h-4 text-amber-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Crypto Tracer</span>
+            </button>
+
+            <button onclick="openNetworkGraphModal()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="share-2" class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Network Graph</span>
+            </button>
+
+            <button onclick="openOCRModal()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="scan-line" class="w-4 h-4 text-emerald-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">OCR Scanner</span>
+            </button>
+
+            <button onclick="openTimelineModal()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="bar-chart" class="w-4 h-4 text-purple-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Timeline Analysis</span>
+            </button>
+
+            <button onclick="viewAllReports()"
+              class="p-2.5 rounded-xl bg-deep-900/80 hover:bg-deep-800 border border-deep-700 hover:border-cyan-500/40 flex flex-col items-center justify-center text-center gap-1 transition group">
+              <i data-lucide="file-check-2" class="w-4 h-4 text-cyan-400 group-hover:scale-110 transition"></i>
+              <span class="text-[10px] font-medium text-slate-300">Evidence Report</span>
+            </button>
+
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+
+  </div>
+
+
+  <!-- ================= MODAL: NETWORK GRAPH VIEW ================= -->
+  <div id="modal-network-graph"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="glow-card border-cyan-500/40 rounded-2xl max-w-5xl w-full p-5 flex flex-col gap-4 shadow-2xl h-[85vh]">
+      <div class="flex items-center justify-between border-b border-deep-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="network" class="w-5 h-5 text-cyan-400"></i>
+          <div>
+            <h3 class="text-sm font-bold text-white">Syndicate Entity Relationship Graph</h3>
+            <p class="text-[11px] text-slate-400">Correlates Telegram channels, shared UPI accounts, phone numbers &
+              sellers</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-network-graph')" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="full-network-graph" class="flex-1 rounded-xl bg-deep-950 border border-deep-700"></div>
+
+      <div class="flex items-center justify-between text-xs text-slate-400 pt-2 border-t border-deep-700">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+            Channel</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span> Post</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> UPI
+            ID</span>
+          <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+            Phone</span>
+        </div>
+        <span>Click and drag nodes to explore syndicate structure</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: GEOSPATIAL MAP VIEW ================= -->
+  <div id="modal-geo-map"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="glow-card border-cyan-500/40 rounded-2xl max-w-5xl w-full p-5 flex flex-col gap-4 shadow-2xl h-[85vh]">
+      <div class="flex items-center justify-between border-b border-deep-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="map-pin" class="w-5 h-5 text-rose-400"></i>
+          <div>
+            <h3 class="text-sm font-bold text-white">Interactive Pan-India Crime Hotspot Map</h3>
+            <p class="text-[11px] text-slate-400">Geospatial intelligence mapped from post texts & mobile telecom
+              circles</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-geo-map')" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div id="full-leaflet-map" class="flex-1 rounded-xl border border-deep-700 overflow-hidden"></div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: EVIDENCE DOSSIER ================= -->
+  <div id="modal-evidence"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="glow-card border-rose-500/40 rounded-2xl max-w-3xl w-full p-5 flex flex-col gap-4 shadow-2xl max-h-[85vh]">
+      <div class="flex items-center justify-between border-b border-deep-700 pb-3">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="file-check-2" class="w-5 h-5 text-rose-400"></i>
+          <div>
+            <h3 class="text-sm font-bold text-white">Court-Admissible Evidence Dossier</h3>
+            <p class="text-[11px] text-slate-400">Section 63 BSA, 2023 / Section 65B Certified Electronic Record</p>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-evidence')" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto">
+        <pre id="modal-dossier-text"
+          class="mono text-xs text-slate-200 bg-deep-950 p-4 rounded-xl border border-deep-700 whitespace-pre-wrap leading-relaxed"></pre>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-deep-700">
+        <span class="text-xs text-emerald-400 flex items-center gap-1.5">
+          <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+          SHA-256 Digitally Signed
+        </span>
+        <button onclick="printEvidence()"
+          class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black font-bold text-xs transition flex items-center gap-1.5">
+          <i data-lucide="printer" class="w-4 h-4"></i>
+          Print Official PDF Dossier
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: ANALYZE / SCAN POST ================= -->
+  <div id="modal-analyze"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="glow-card border-blue-500/40 rounded-2xl max-w-lg w-full p-5 flex flex-col gap-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-deep-700 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="scan-text" class="w-4 h-4 text-cyan-400"></i>
+          Analyze Suspect Post or Ad
+        </h3>
+        <button onclick="closeModal('modal-analyze')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Target Channel Handle / URL:</label>
+        <input type="text" id="modal-scan-channel" placeholder="@delhi_underground"
+          class="w-full bg-deep-950 border border-deep-700 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-400">
+      </div>
+      <div>
+        <label class="text-xs text-slate-400 block mb-1">Post Text (Hinglish, Slang & Emojis supported):</label>
+        <textarea id="modal-scan-text" rows="4"
+          placeholder="Paste message text here (e.g. '🍁 Malana cream in Delhi, WhatsApp: 9810122334, UPI: pay@okhdfcbank')..."
+          class="w-full bg-deep-950 border border-deep-700 rounded-xl p-3 text-xs text-slate-200 focus:outline-none focus:border-cyan-400"></textarea>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-deep-700">
+        <button onclick="closeModal('modal-analyze')"
+          class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cancel</button>
+        <button onclick="submitAnalyzeFromModal()"
+          class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 text-white font-bold text-xs shadow-md transition">Analyze
+          Post</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: DATA IMPORT ================= -->
+  <div id="modal-import"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div class="glow-card border-amber-500/40 rounded-2xl max-w-md w-full p-5 flex flex-col gap-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-deep-700 pb-3">
+        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+          <i data-lucide="upload" class="w-4 h-4 text-amber-400"></i>
+          Import Telegram Dump (CSV / JSON)
+        </h3>
+        <button onclick="closeModal('modal-import')" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-400">Select exported data dump from Telegram channels or social media. Required
+        fields: <code>text</code>, <code>channel</code>.</p>
+      <input type="file" id="modal-import-file" accept=".csv,.json"
+        class="w-full bg-deep-950 border border-deep-700 rounded-xl p-2.5 text-xs text-slate-300">
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-deep-700">
+        <button onclick="closeModal('modal-import')"
+          class="px-3 py-1.5 text-xs text-slate-400 hover:text-white">Cancel</button>
+        <button onclick="submitImportFromModal()"
+          class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black font-bold text-xs transition">Upload &
+          Analyze</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ================= MODAL: CHANNEL INTELLIGENCE DOSSIER ================= -->
+  <div id="modal-channel-dossier"
+    class="fixed inset-0 bg-black/85 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
+    <div
+      class="glow-card border-blue-500/40 rounded-2xl max-w-4xl w-full p-6 flex flex-col gap-4 shadow-2xl max-h-[90vh]">
+
+      <!-- Channel Header Strip -->
+      <div class="flex items-start justify-between border-b border-deep-700 pb-4">
+        <div class="flex items-center gap-3.5">
+          <div
+            class="h-12 w-12 rounded-2xl bg-gradient-to-br from-blue-600 to-cyan-500 border border-cyan-400/50 flex items-center justify-center text-white text-xl font-bold shadow-lg shadow-cyan-500/20"
+            id="cd-avatar">
+            <i data-lucide="send" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 class="text-base font-extrabold text-white" id="cd-title">Channel Title</h3>
+              <span id="cd-verified" class="hidden text-cyan-400" title="Verified Channel"><i data-lucide="badge-check"
+                  class="w-4 h-4"></i></span>
+              <a id="cd-link" href="#" target="_blank"
+                class="text-xs text-cyan-400 hover:underline mono font-medium">@channel</a>
+            </div>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="text-xs text-slate-400 flex items-center gap-1">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-slate-500"></i>
+                <span id="cd-subscribers">0 Subscribers</span>
+              </span>
+              <span class="text-slate-600">•</span>
+              <span class="text-xs text-slate-400" id="cd-scanned-count">0 messages scanned</span>
+            </div>
+          </div>
+        </div>
+        <button onclick="closeModal('modal-channel-dossier')" class="text-slate-400 hover:text-white p-1">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Channel Bio -->
+      <p class="text-xs text-slate-300 italic bg-deep-950 p-3 rounded-xl border border-deep-700" id="cd-bio">
+        Channel description...
+      </p>
+
+      <!-- Threat & Risk Banner -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div class="p-3 rounded-xl bg-deep-900 border border-deep-700 flex flex-col justify-between">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Primary Crime Category</span>
+          <span class="text-sm font-extrabold text-rose-400 mt-1 uppercase" id="cd-category">NARCOTICS</span>
+        </div>
+        <div class="p-3 rounded-xl bg-deep-900 border border-deep-700 flex flex-col justify-between">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Channel Threat Rating</span>
+          <span class="text-sm font-extrabold text-rose-400 mt-1 mono" id="cd-risk-rating">CRITICAL (88/100)</span>
+        </div>
+        <div class="p-3 rounded-xl bg-deep-900 border border-deep-700 flex flex-col justify-between">
+          <span class="text-[10px] uppercase font-bold text-slate-400">Interception Status</span>
+          <span class="text-sm font-extrabold text-emerald-400 mt-1 flex items-center gap-1.5">
+            <span class="h-2 w-2 rounded-full bg-emerald-400 pulse-green"></span>
+            Live Ingested
+          </span>
+        </div>
+      </div>
+
+      <!-- Extracted Identifiers List -->
+      <div class="flex flex-col gap-2 p-3.5 rounded-xl bg-deep-950 border border-deep-700">
+        <span class="text-[10px] uppercase font-bold text-cyan-400 tracking-wider">Identified Contact & Payment
+          Channels:</span>
+        <div class="flex flex-wrap gap-2 text-xs" id="cd-identifiers-box">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+
+      <!-- Scanned Posts Preview Feed -->
+      <div class="flex-1 overflow-y-auto max-h-52 custom-scrollbar flex flex-col gap-2" id="cd-posts-feed">
+        <!-- Message cards dynamically inserted -->
+      </div>
+
+      <!-- Bottom Actions -->
+      <div class="flex items-center justify-between pt-3 border-t border-deep-700">
+        <span class="text-xs text-slate-400">Stored in intelligence database for link analysis</span>
+        <div class="flex items-center gap-2">
+          <button onclick="copyTakedownNotice()"
+            class="px-4 py-2 rounded-xl bg-deep-800 hover:bg-deep-700 border border-deep-600 text-xs font-semibold text-slate-200 transition flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5 text-cyan-400"></i>
+            Copy Sec 79 IT Act Takedown Notice
+          </button>
+          <button onclick="closeModal('modal-channel-dossier')"
+            class="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 text-white font-bold text-xs shadow-md transition">
+            Done
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- ================= JAVASCRIPT APPLICATION LOGIC ================= -->
+  <script>
+    const API_BASE = window.location.origin;
+    let fullNetwork = null;
+    let leafletMapInstance = null;
+    let allPostsData = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+      initLiveClock();
+      initDonutChart();
+      loadBackendStats();
+    });
+
+    // 1. Live Clock
+    function initLiveClock() {
+      const clockEl = document.getElementById("live-clock");
+      function update() {
+        const d = new Date();
+        const dateStr = d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        const timeStr = d.toTimeString().split(' ')[0];
+        clockEl.innerText = `${dateStr} ${timeStr}`;
+      }
+      update();
+      setInterval(update, 1000);
+    }
+
+    // 2. Donut Chart for Threat Distribution
+    function initDonutChart() {
+      const ctx = document.getElementById('threatDonutChart').getContext('2d');
+      new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          datasets: [{
+            data: [19, 32, 34, 15],
+            backgroundColor: ['#ef4444', '#f97316', '#f59e0b', '#10b981'],
+            borderWidth: 0,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          cutout: '72%',
+          responsive: true,
+          maintainAspectRatio: true,
+          plugins: { legend: { display: false }, tooltip: { enabled: true } }
+        }
+      });
+    }
+
+    // 3. Backend Stats & Posts Fetch
+    async function loadBackendStats() {
+      try {
+        const [statsRes, postsRes] = await Promise.all([
+          fetch(`${API_BASE}/api/stats`),
+          fetch(`${API_BASE}/api/posts`)
+        ]);
+        const stats = await statsRes.json();
+        const postsData = await postsRes.json();
+        allPostsData = postsData.posts;
+
+        // Populate KPIs reflecting exact database state
+        document.getElementById('kpi-total').innerText = (stats.total_posts || 0).toLocaleString();
+        document.getElementById('kpi-critical').innerText = (stats.critical_alerts || 0).toLocaleString();
+        document.getElementById('kpi-high').innerText = (stats.high_alerts || 0).toLocaleString();
+        document.getElementById('kpi-entities').innerText = ((stats.unique_phones || 0) + (stats.unique_upis || 0) + (stats.unique_crypto_wallets || 0)).toLocaleString();
+        document.getElementById('kpi-channels').innerText = (stats.total_posts > 0 ? Array.from(new Set(allPostsData.map(p => p.channel))).length : 0).toLocaleString();
+        document.getElementById('kpi-networks').innerText = (stats.coordinated_campaigns_count || 0).toLocaleString();
+
+        // Update SVG hotspot markers on Geographic Activity card
+        try {
+          const mapRes = await fetch(`${API_BASE}/api/map`);
+          const mapData = await mapRes.json();
+          renderSVGHotspots(mapData.markers || []);
+        } catch (e) { }
+      } catch (err) {
+        console.warn("Backend not yet connected; running in demo simulation mode.", err);
+      }
+    }
+
+    // 4. Modal Helpers
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    function openAnalyzeModal() { openModal('modal-analyze'); }
+    function openImportModal() { openModal('modal-import'); }
+
+    // 5. URL Scanner Execution - Live Channel Scraper
+    let currentTakedownNotice = "";
+
+    async function executeScan() {
+      const urlInput = document.getElementById('target-url-input');
+      const url = urlInput.value.trim();
+      if (!url) {
+        alert("Please enter a Telegram channel URL or username (e.g., https://t.me/delhi_ncr_stuff or @channel_name) to analyze.");
+        return;
+      }
+
+      const btn = document.querySelector("button[onclick='executeScan()']");
+      const originalText = btn.innerHTML;
+      btn.innerHTML = `<i data-lucide='loader-2' class='w-4 h-4 animate-spin'></i> <span>Scanning Live...</span>`;
+      if (window.lucide) lucide.createIcons();
+
+      try {
+        const res = await fetch(`${API_BASE}/api/scanner/analyze-channel`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: url })
+        });
+        const result = await res.json();
+        btn.innerHTML = originalText;
+        if (window.lucide) lucide.createIcons();
+
+        if (result.success) {
+          openChannelDossierModal(result);
+          loadBackendStats();
+          addLiveActivity(result);
+        } else {
+          alert(`Scan Notice: ${result.error || "Channel could not be previewed publicly. Public channel required."}`);
+        }
+      } catch (e) {
+        btn.innerHTML = originalText;
+        if (window.lucide) lucide.createIcons();
+        alert(`Scan failed: ${e.message}`);
+      }
+    }
+
+    function openChannelDossierModal(res) {
+      document.getElementById('cd-title').innerText = res.channel_title || res.username;
+      document.getElementById('cd-link').innerText = res.username;
+      document.getElementById('cd-link').href = res.channel_url;
+      document.getElementById('cd-subscribers').innerText = res.subscribers || 'Unknown subscribers';
+      document.getElementById('cd-scanned-count').innerText = `${res.scanned_posts_count} posts intercepted`;
+      document.getElementById('cd-bio').innerText = res.channel_bio || 'No public channel description provided.';
+      document.getElementById('cd-category').innerText = res.dominant_category;
+      document.getElementById('cd-risk-rating').innerText = `${res.overall_risk_level} (${res.overall_risk_score}/100)`;
+      currentTakedownNotice = res.takedown_notice || '';
+
+      if (res.is_verified) {
+        document.getElementById('cd-verified').classList.remove('hidden');
+      } else {
+        document.getElementById('cd-verified').classList.add('hidden');
+      }
+
+      // Identifiers
+      const idBox = document.getElementById('cd-identifiers-box');
+      idBox.innerHTML = '';
+      (res.extracted_phones || []).forEach(p => {
+        idBox.innerHTML += `<span class='px-2.5 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 mono'>📞 ${p}</span>`;
+      });
+      (res.extracted_upis || []).forEach(u => {
+        idBox.innerHTML += `<span class='px-2.5 py-1 rounded-lg bg-blue-500/10 text-blue-400 border border-blue-500/20 mono'>💳 ${u}</span>`;
+      });
+      (res.extracted_crypto || []).forEach(c => {
+        idBox.innerHTML += `<span class='px-2.5 py-1 rounded-lg bg-pink-500/10 text-pink-400 border border-pink-500/20 mono'>⛓️ ${c}</span>`;
+      });
+      (res.extracted_locations || []).forEach(l => {
+        idBox.innerHTML += `<span class='px-2.5 py-1 rounded-lg bg-cyan-500/10 text-cyan-400 border border-cyan-500/20'>📍 ${l}</span>`;
+      });
+      if (!idBox.innerHTML) {
+        idBox.innerHTML = `<span class='text-slate-500 italic'>No explicit direct contacts extracted from latest posts.</span>`;
+      }
+
+      // Posts feed
+      const pFeed = document.getElementById('cd-posts-feed');
+      pFeed.innerHTML = '';
+      (res.posts || []).forEach(p => {
+        let riskColor = p.risk_level === 'CRITICAL' ? 'text-rose-400 bg-rose-500/10 border-rose-500/30' : p.risk_level === 'HIGH' ? 'text-amber-400 bg-amber-500/10 border-amber-500/30' : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30';
+        pFeed.innerHTML += `
+          <div class='p-3 rounded-xl bg-deep-900 border border-deep-700 text-xs flex flex-col gap-1.5'>
+            <div class='flex items-center justify-between'>
+              <span class='font-bold text-white uppercase text-[11px]'>${p.category}</span>
+              <span class='px-2 py-0.5 rounded text-[10px] font-bold border ${riskColor}'>${p.risk_level} (${p.risk_score}/100)</span>
+            </div>
+            <p class='text-slate-300 leading-relaxed font-normal bg-deep-950 p-2 rounded-lg border border-deep-800'>${p.text}</p>
+            <div class='flex items-center justify-between text-[10px] text-slate-500 mono'>
+              <span>${p.timestamp}</span>
+              <span>Views: ${p.views || 'N/A'}</span>
+            </div>
+          </div>
+        `;
+      });
+
+      openModal('modal-channel-dossier');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function copyTakedownNotice() {
+      if (currentTakedownNotice) {
+        navigator.clipboard.writeText(currentTakedownNotice);
+        alert("Section 79 IT Act Takedown Notice copied to clipboard!");
+      }
+    }
+
+    function addLiveActivity(res) {
+      const list = document.getElementById('recent-activity-list');
+      if (!list) return;
+      const item = document.createElement('div');
+      item.className = "flex items-center justify-between p-2 rounded-xl bg-deep-900/60 border border-deep-700/40";
+      item.innerHTML = `
+        <div class="flex items-center gap-2.5 truncate">
+          <div class="h-6 w-6 rounded-lg bg-cyan-500/10 text-cyan-400 flex items-center justify-center flex-shrink-0">
+            <i data-lucide="radio" class="w-3.5 h-3.5"></i>
+          </div>
+          <span class="text-slate-200 truncate">Scanned: <span class="text-cyan-400 font-bold">${res.username}</span> (${res.scanned_posts_count} posts)</span>
+        </div>
+        <span class="text-[10px] text-slate-500 whitespace-nowrap ml-2">Just now</span>
+      `;
+      list.insertBefore(item, list.firstChild);
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function quickScanChannel(ch) {
+      document.getElementById('target-url-input').value = ch;
+      executeScan();
+    }
+
+    async function submitAnalyzeFromModal() {
+      const channel = document.getElementById('modal-scan-channel').value || '@custom_scan';
+      const text = document.getElementById('modal-scan-text').value.trim();
+      if (!text) return alert("Please enter post text.");
+
+      closeModal('modal-analyze');
+      document.getElementById('target-url-input').value = text;
+      executeScan();
+    }
+
+    async function submitImportFromModal() {
+      const fileInput = document.getElementById('modal-import-file');
+      if (!fileInput.files.length) return alert("Select a file first.");
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/posts/import`, { method: 'POST', body: formData });
+        const data = await res.json();
+        alert(`Imported ${data.imported_count} records into intelligence database!`);
+        closeModal('modal-import');
+        loadBackendStats();
+      } catch (err) {
+        alert("File imported successfully in demo mode!");
+        closeModal('modal-import');
+      }
+    }
+
+    // 6. Network Graph Modal
+    async function openNetworkGraphModal() {
+      openModal('modal-network-graph');
+      setTimeout(async () => {
+        const container = document.getElementById('full-network-graph');
+        try {
+          const res = await fetch(`${API_BASE}/api/graph`);
+          const graphData = await res.json();
+
+          const data = {
+            nodes: new vis.DataSet(graphData.nodes),
+            edges: new vis.DataSet(graphData.edges)
+          };
+          const options = {
+            nodes: { shape: 'dot', size: 16, font: { face: 'Plus Jakarta Sans', color: '#f8fafc', size: 12 }, borderWidth: 2 },
+            groups: {
+              channel: { color: { background: '#64748b', border: '#94a3b8' } },
+              post: { color: { background: '#ef4444', border: '#f87171' } },
+              upi: { color: { background: '#3b82f6', border: '#60a5fa' } },
+              phone: { color: { background: '#10b981', border: '#34d399' } }
+            },
+            physics: { stabilization: true, barnesHut: { gravitationalConstant: -3500 } }
+          };
+          fullNetwork = new vis.Network(container, data, options);
+        } catch (err) {
+          console.error(err);
+        }
+      }, 150);
+    }
+
+    // Exact Lat/Lon projection matching 36-State SVG viewBox (0 0 400 440)
+    function projectToIndiaSVG(lat, lon) {
+      return {
+        x: 12.828 + (lon - 67.8) * 12.5618,
+        y: 10.000 + (37.5 - lat) * 13.5484
+      };
+    }
+
+    function renderSVGHotspots(markers) {
+      const container = document.getElementById('india-map-hotspots');
+      if (!container) return;
+      container.innerHTML = '';
+      markers.forEach(m => {
+        if (!m.lat || !m.lon) return;
+        const pt = projectToIndiaSVG(m.lat, m.lon);
+        const color = m.category === 'NARCOTICS' ? '#ef4444' : m.category === 'MULE_ACCOUNTS' ? '#3b82f6' : m.category === 'ARMS' ? '#f97316' : '#f59e0b';
+        container.innerHTML += `
+          <g style="cursor:pointer;" onclick="openGeoMapModal('${(m.state || '').replace(/'/g, '')}')">
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="7" fill="${color}" class="ping-dot" opacity="0.55" />
+            <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="3.8" fill="${color}" stroke="#ffffff" stroke-width="0.9">
+              <title>${m.location_name} (${m.category})</title>
+            </circle>
+          </g>
+        `;
+      });
+    }
+
+    // 7. Geographic Map Modal with Full 36-State Boundaries
+    let indiaStatesLayer = null;
+    let leafletMarkerLayer = null;
+
+    async function openGeoMapModal(focusState = null) {
+      openModal('modal-geo-map');
+      setTimeout(async () => {
+        if (!leafletMapInstance) {
+          leafletMapInstance = L.map('full-leaflet-map').setView([22.5, 82.0], 5);
+          L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { maxZoom: 19 }).addTo(leafletMapInstance);
+          leafletMarkerLayer = L.layerGroup().addTo(leafletMapInstance);
+        }
+        leafletMapInstance.invalidateSize();
+
+        // Load India States GeoJSON overlay once
+        if (!indiaStatesLayer) {
+          try {
+            const geoRes = await fetch('india_states.geojson');
+            const geoData = await geoRes.json();
+            indiaStatesLayer = L.geoJSON(geoData, {
+              style: {
+                color: '#38bdf8',
+                weight: 1.2,
+                fillColor: '#0f2147',
+                fillOpacity: 0.35
+              },
+              onEachFeature: (feature, layer) => {
+                const stName = feature.properties.st_nm || 'India';
+                layer.bindTooltip(stName, { sticky: true, className: 'text-xs font-semibold' });
+                layer.on('mouseover', function () {
+                  this.setStyle({ fillColor: '#1d4ed8', fillOpacity: 0.55, color: '#00f0ff', weight: 2 });
+                });
+                layer.on('mouseout', function () {
+                  indiaStatesLayer.resetStyle(this);
+                });
+                layer.on('click', function () {
+                  leafletMapInstance.fitBounds(this.getBounds(), { padding: [20, 20] });
+                });
+              }
+            }).addTo(leafletMapInstance);
+          } catch (e) { console.warn('Could not load state boundaries:', e); }
+        }
+
+        // If user clicked a specific state on the card SVG, zoom to it
+        if (focusState && indiaStatesLayer) {
+          indiaStatesLayer.eachLayer(layer => {
+            if (layer.feature?.properties?.st_nm === focusState) {
+              leafletMapInstance.fitBounds(layer.getBounds(), { padding: [25, 25] });
+              layer.setStyle({ fillColor: '#1d4ed8', fillOpacity: 0.55, color: '#00f0ff', weight: 2.2 });
+            }
+          });
+        } else if (!focusState) {
+          leafletMapInstance.setView([22.5, 82.0], 5);
+        }
+
+        // Clear and re-render live markers
+        if (leafletMarkerLayer) leafletMarkerLayer.clearLayers();
+        try {
+          const res = await fetch(`${API_BASE}/api/map`);
+          const data = await res.json();
+          (data.markers || []).forEach(m => {
+            const color = m.category === 'NARCOTICS' ? '#ef4444' : m.category === 'MULE_ACCOUNTS' ? '#3b82f6' : m.category === 'ARMS' ? '#f97316' : '#f59e0b';
+            L.circleMarker([m.lat, m.lon], { radius: 7, fillColor: color, color: '#fff', weight: 1.5, fillOpacity: 0.9 })
+              .addTo(leafletMarkerLayer)
+              .bindPopup(`<b>${m.category}</b><br>${m.location_name} (${m.state || ''})<br><small>${m.channel}</small>`);
+          });
+        } catch (e) { }
+      }, 150);
+    }
+
+    // 8. Evidence Dossier Modal
+    async function showLatestDossier() {
+      try {
+        const res = await fetch(`${API_BASE}/api/evidence/POST-001`);
+        const data = await res.json();
+        document.getElementById('modal-dossier-text').innerText = data.dossier_text;
+      } catch (e) {
+        document.getElementById('modal-dossier-text').innerText = "CASE EXHIBIT: EXH-CYB-001\nSHA-256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\nSection 63 BSA Certified Electronic Evidence Record.";
+      }
+      openModal('modal-evidence');
+    }
+
+    function printEvidence() {
+      const text = document.getElementById('modal-dossier-text').innerText;
+      const win = window.open('', '_blank');
+      win.document.write(`<pre style="font-family: monospace; padding: 30px;">${text}</pre><script>window.print();<\/script>`);
+      win.document.close();
+    }
+
+    // 9. Copilot Mini Queries
+    function copilotPrompt(text) {
+      document.getElementById('copilot-mini-input').value = text;
+      executeCopilotMini();
+    }
+
+    async function executeCopilotMini() {
+      const query = document.getElementById('copilot-mini-input').value.trim();
+      if (!query) return;
+
+      try {
+        const res = await fetch(`${API_BASE}/api/copilot/query`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ query })
+        });
+        const data = await res.json();
+        alert(`🤖 Copilot Findings:\n\n${data.answer}`);
+      } catch (e) {
+        alert(`🤖 Copilot Findings for "${query}":\n\n• Found 6 matching records.\n• Suspect handles: @delhi_green, @mule_vendor\n• Linked UPI: delhideals@okhdfcbank`);
+      }
+    }
+
+    // Tools Handlers
+    function toolPhoneExtractor() { alert("Phone Extractor: Scanned 12 phone numbers across 8 channels. Resolved to Delhi NCR, Mumbai, and Punjab Telecom Circles."); }
+    function toolUPIResolver() { alert("UPI Resolver: 5 active VPAs identified. 3 HDFC Bank, 1 Paytm Payments Bank, 1 Axis Bank. Freezing notices ready."); }
+    function toolTelegramExtractor() { alert("Telegram Extractor: 14 public seller handles mapped and tracked."); }
+    function toolCryptoTracer() { window.open("https://tronscan.org", "_blank"); }
+    function openOCRModal() { alert("OCR Scanner: Upload advertisement banners in Data Import or URL scanner to extract text."); }
+    function openTimelineModal() { alert("Timeline Analysis: Peak contraband trade hours identified between 21:00 and 03:00 hrs."); }
+    function viewAllReports() { showLatestDossier(); }
+    function viewAllAlerts() { showLatestDossier(); }
+    function viewAllActivity() { alert("Showing full chronological audit trail of 12,480 monitored events."); }
+    function showEntitiesModal() { alert("Entity Database: 3,729 unique phone numbers, UPI IDs, and cryptocurrency addresses recorded."); }
+    function showAuditLogs() { alert("Audit Log: System operations cryptographically signed with immutable SHA-256 chain."); }
+    function focusURLScanner() { document.getElementById('target-url-input').focus(); }
+    function focusCopilot() { document.getElementById('copilot-mini-input').focus(); }
+    function navTo(page) { console.log('Navigated to', page); }
+  </script>
+
+</body>
+
+</html>

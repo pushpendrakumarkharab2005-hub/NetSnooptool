@@ -1,0 +1,5 @@
+backend/.env
+backend/auth.db
+backend/__pycache__/
+*.pyc
+.DS_Store
